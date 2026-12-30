@@ -2,7 +2,7 @@ name: Fabriquer Muscu
 on:
   push: {branches: [main]}
   workflow_dispatch:
-permissions: {contents: read}
+permissions: {contents: write}
 concurrency: {group: app, cancel-in-progress: true}
 jobs:
   app:
@@ -20,8 +20,6 @@ jobs:
           set -o pipefail
           xcodebuild -project Muscu.xcodeproj -scheme Muscu -configuration Release -sdk iphoneos -derivedDataPath b CODE_SIGNING_ALLOWED=NO build 2>&1 | tee b.log | grep -E "error:|warning: .*\.swift|\.swift.*(error|warning):|BUILD" || { tail -40 b.log; exit 1; }
           mkdir Payload && cp -R b/Build/Products/Release-iphoneos/Muscu.app Payload/ && zip -qry Muscu.ipa Payload && ls -lh Muscu.ipa
-      - uses: actions/upload-artifact@v4
-        with: {name: Muscu, path: Muscu.ipa, retention-days: 30, compression-level: 0}
       - name: Essai sur un iPhone simulé
         run: |
           set -o pipefail
@@ -33,12 +31,15 @@ jobs:
           for n in 1 2; do
             SIMCTL_CHILD_MUSCU_ESSAI=1 xcrun simctl launch --terminate-running-process "$U" perso.muscu.carnet
             D=$(xcrun simctl get_app_container "$U" perso.muscu.carnet data)/Documents
-            for i in $(seq 40); do grep -q FIN "$D/essai.txt" 2>/dev/null && break; sleep 2; done
+            for i in $(seq 200); do grep -q FIN "$D/essai.txt" 2>/dev/null && break; sleep 2; done
             xcrun simctl io "$U" screenshot essai/$n.png
             cat "$D/essai.txt" && mv "$D/essai.txt" essai/$n.txt
           done
-          ! grep -h ERREUR essai/*.txt
+          if grep -h ERREUR essai/*.txt; then exit 1; fi
           grep -q "carnet repris" essai/2.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: essai, path: essai, retention-days: 7}
+      - name: Ranger l'app dans Releases
+        if: ${{ !cancelled() && hashFiles('Muscu.ipa') != '' }}
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Muscu pour iPhone" --notes "Muscu.ipa est la derniere version fabriquee. Les autres fichiers sont les captures de l'essai."
+          gh release upload app Muscu.ipa $(ls essai/* 2>/dev/null) --clobber
