@@ -5,6 +5,7 @@ import WebKit
 final class PageController: UIViewController, WKScriptMessageHandlerWithReply, WKURLSchemeHandler, WKNavigationDelegate, WKUIDelegate {
     private var web: WKWebView!
     private let ia = IA()
+    private var veille: Task<Void, Never>?
     private let dossier = Bundle.main.resourceURL!.appending(path: "www")
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -35,7 +36,18 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
         NotificationCenter.default.addObserver(self, selector: #selector(retour), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
-    @objc private func retour() { appeler("iaMaj", IA.etat) }
+    // Au démarrage, l'iPhone peut annoncer l'IA absente quelques secondes avant de la trouver.
+    @objc private func retour() {
+        veille?.cancel()
+        veille = Task { [weak self] in
+            for i in 0..<120 {
+                self?.appeler("iaMaj", IA.etat)
+                if IA.etat == "ok" && i > 2 { return }
+                try? await Task.sleep(for: .seconds(i < 30 ? 1 : 10))
+                if Task.isCancelled { return }
+            }
+        }
+    }
 
     private func appeler(_ f: String, _ t: String) {
         web.callAsyncJavaScript("window[f]?.(t)", arguments: ["f": f, "t": t], in: nil, in: .page)
@@ -129,7 +141,10 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
         guard ProcessInfo.processInfo.environment["MUSCU_ESSAI"] != nil, let s = Bundle.main.url(forResource: "essai", withExtension: "js"), let code = try? String(contentsOf: s, encoding: .utf8) else { return }
         Task {
-            var l = "etat IA : \(IA.etat)\n"
+            var l = "etat IA au lancement : \(IA.etat)\n"
+            for _ in 0..<60 where IA.etat != "ok" { try? await Task.sleep(for: .seconds(1)) }
+            try? await Task.sleep(for: .seconds(2))
+            l += "etat IA ensuite : \(IA.etat)\n"
             do { _ = try IA.schema(cases: [["A", "B"], ["C"]], reps: ["8 à 12"], repos: ["60"]); l += "cases de l'IA : ok\n" } catch { l += "cases de l'IA : ERREUR \(error)\n" }
             do { l += try await w.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page) as? String ?? "?" } catch { l += "ERREUR \(error)" }
             let relu = Carnet.lire().map { $0.count } ?? 0
