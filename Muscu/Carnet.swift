@@ -1,6 +1,6 @@
 import Foundation
 
-/// Le carnet : un seul fichier, visible dans l'app Fichiers (Sur mon iPhone > Muscu).
+/// Le carnet : un seul fichier, visible dans l'app Fichiers (Sur mon iPhone > Biscoto).
 enum Carnet {
     private static let dossier = URL.documentsDirectory
     static let fichier = dossier.appending(path: "muscu.json")
