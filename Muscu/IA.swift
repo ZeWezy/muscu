@@ -74,7 +74,7 @@ final class IA {
                 for try await x in s.streamResponse(to: d, options: GenerationOptions(temperature: 0.5, maximumResponseTokens: 400)) {
                     try Task.checkCancellation()
                     t = x.content
-                    flux(t)
+                    await flux(t)
                 }
                 return t
             }
