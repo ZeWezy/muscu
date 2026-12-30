@@ -1,4 +1,4 @@
-const att=t=>new Promise(r=>setTimeout(r,t)),q=s=>document.querySelector(s),clic=async(a,v)=>{const b=q(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`);if(!b)throw Error('bouton absent : '+a);b.click();await att(250)};
+const att=t=>new Promise(r=>setTimeout(r,t)),q=s=>document.querySelector(s),clic=async(a,v)=>{if(a==='tab'){window.onglet(v);await att(300);return}const b=q(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`);if(!b)throw Error('bouton absent : '+a);b.click();await att(250)};
 const l=[],t0=Date.now(),sec=()=>((Date.now()-t0)/1000).toFixed(1)+' s';
 const H=webkit.messageHandlers.muscu,vrai=H.postMessage.bind(H),carnet=()=>JSON.parse(dernier).docs;let dernier=window.__carnet;
 try{Object.defineProperty(H,'postMessage',{configurable:true,value:m=>{if(m.op==='garder')dernier=m.json;const d=Date.now(),p=vrai(m);if(/^(prog|chat)$/.test(m.op))p.then(r=>l.push(`[${m.op} ${m.demande.length} signes, ${Date.now()-d} ms] ${r}`),e=>l.push(`[${m.op} REFUS] ${e}`));return p}})}catch(e){l.push('espion : '+e)}
