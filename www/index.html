@@ -1042,7 +1042,7 @@ ${pris.length?`Déjà pris dans les autres séances : ${pris.join(', ')}. Varie 
   let r=null;for(let k=0;k<2&&!r&&iaRun===me;k++)try{r=await choixIA(demande,g.map(c=>c.map(e=>e.n)));iaPb=''}catch(e){pb(e)}
   if(iaRun!==me)return;
   if(!r)continue;
-  g.forEach((c,j)=>{const k=c.findIndex(e=>e.n===r.exos?.[j]);if(k<0)return;pris.push(c[k].n);lignes.push(`${i+1}.${j+1} ${L6[k]}`)})}
+  g.forEach((c,j)=>{let k=c.findIndex(e=>e.n===r.exos?.[j]);if(k>0&&pris.includes(c[k].n)&&!pris.includes(c[0].n))k=0;if(k<0)return;pris.push(c[k].n);lignes.push(`${i+1}.${j+1} ${L6[k]}`)})}
  iaRun=null;const x=readProg(lignes.join('\n'));
  if(prem){if(x){const q=clone(P());q.prog=x.prog;q.ia=1;put('profil',q);play('fin')}else toast('L’IA n’a pas répondu. Ce programme suit les règles de Biscoto.');if(view==='ia')view='';ready1=true;go();return}
  if(!x){if(view==='ia')view='';toast('L’IA n’a pas répondu. Ton programme n’a pas changé.');go();return}
