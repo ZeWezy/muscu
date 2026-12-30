@@ -129,6 +129,7 @@ nav{inset:auto 0 calc(12px + env(safe-area-inset-bottom));background:none;border
 .pas{display:flex;gap:8px;justify-content:center}.pas i{width:34px;height:6px;border-radius:3px;background:var(--p2)}.pas .ok{background:var(--ac)}.pas .on{background:var(--acl);animation:pas 1s ease-in-out infinite alternate}
 @keyframes pas{to{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.orb,.pas .on{animation:none}}
+body::before{content:'';position:fixed;z-index:5;inset:0 0 auto;height:env(safe-area-inset-top);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);-webkit-mask:linear-gradient(#000 70%,#0000);mask:linear-gradient(#000 70%,#0000);pointer-events:none}
 </style></head><body>
 <main id="app"><h1>Muscu</h1><p class="mut" id="load">J’ouvre ton carnet…</p></main>
 <nav hidden aria-label="Menu"><div></div></nav>
@@ -695,6 +696,7 @@ addEventListener('input',e=>{if(e.target.id==='iaback'){clearTimeout(gotIA.t);co
 /* ---------- Muscu en vraie app iPhone ----------
    NAT n'existe que dans l'app. Le modèle répond sur l'appareil, par le pont de ios/Muscu/Pont.swift.
    L'IA choisit seulement parmi des cases ; readProg et readChat gardent les limites. */
+let iaPb='';const pb=e=>{const t=String(e?.message||e);iaPb=(t.match(/Code=-?\d+/g)||[]).join(' ')+' '+t.replace(/\s+/g,' ').slice(0,160)};
 let iaRun=null,iaEtat=window.__ia||'';
 window.iaMaj=s=>{if(s===iaEtat)return;iaEtat=s;if(!iaRun&&(view==='ia'||ready1||tab==='coach'&&!view&&!chatDraft))render()};
 const propre=t=>t.split('\n').filter(l=>!/^\W*(REMP|CHARG)/.test(l)).join('\n').replace(/\*\*/g,'').trim();
@@ -709,7 +711,7 @@ async function natProg(prem){
 Compose la séance « ${p.prog[i].nom} », ${i+1} sur ${sl.length}. Elle a ${g.length} exercices, dans cet ordre :
 ${g.map((c,j)=>`${j+1}. ${muscle(c[0].id)} : ${c.map(e=>e.n).join(' ; ')}`).join('\n')}
 ${pris.length?`Déjà pris dans les autres séances : ${pris.join(', ')}. Varie quand un autre choix est aussi bon.\n`:''}Pour chacun, choisis l’exercice le mieux adapté au profil, les séries, les répétitions et le repos. Les gros exercices du début ont plus de séries et de repos. Explique ensuite tes choix en une phrase courte, en tutoyant.`;
-  let r=null;for(let k=0;k<2&&!r&&iaRun===me;k++)try{r=JSON.parse(await nat('prog',{demande,cases:g.map(c=>c.map(e=>e.n)),reps:b.reps,repos:b.repos.map(String)}))}catch{}
+  let r=null;for(let k=0;k<2&&!r&&iaRun===me;k++)try{r=JSON.parse(await nat('prog',{demande,cases:g.map(c=>c.map(e=>e.n)),reps:b.reps,repos:b.repos.map(String)}));iaPb=''}catch(e){pb(e)}
   if(iaRun!==me)return;
   if(!r)continue;why[i]=String(r.pourquoi||'').replace(/\s+/g,' ').trim().slice(0,240);
   g.forEach((c,j)=>{const x=r.exos?.[j],k=x?c.findIndex(e=>e.n===x.exercice):-1;if(k<0)return;pris.push(c[k].n);lignes.push(`${i+1}.${j+1} ${L6[k]} ${x.series} ${String(x.reps).replace(' à ','-')} ${x.repos}`)})}
@@ -718,10 +720,10 @@ ${pris.length?`Déjà pris dans les autres séances : ${pris.join(', ')}. Varie 
  if(!x){if(view==='ia')view='';toast('L’IA n’a pas répondu. Ton programme n’a pas changé.');go();return}
  iaNew=x;play('fin');if(view!=='ia'&&!W()){view='ia'}go()}
 const vRun=()=>`<div class="grow"></div><div class="orb" aria-hidden="true"></div><h1 style="text-align:center">L’IA crée ton programme</h1><p class="mut" style="text-align:center" role="status">Séance ${iaRun.i+1} sur ${iaRun.n} : ${esc(P().prog[iaRun.i].nom)}</p><div class="pas">${P().prog.map((g,i)=>`<i class="${i<iaRun.i?'ok':i===iaRun.i?'on':''}"></i>`).join('')}</div><p class="mut sm" style="text-align:center">Tout se passe sur ton iPhone, même sans internet.</p><div class="grow"></div>${btn('iastop',iaRun.prem?'Passer':'Annuler','lk')}`;
-const vNat=t=>iaRun?.k==='prog'?vRun():t('IA de l’iPhone')+(iaOn()?`<div class="card"><h2>Elle est prête</h2><p class="mut" style="margin-top:6px">Elle répond dans l’onglet Coach et crée ton programme. Rien ne quitte ton iPhone.</p></div>${btn('iaprog','Créer mon programme avec l’IA')}`:natCard());
+const vNat=t=>iaRun?.k==='prog'?vRun():t('IA de l’iPhone')+(iaOn()?`<div class="card"><h2>Elle est prête</h2><p class="mut" style="margin-top:6px">Elle répond dans l’onglet Coach et crée ton programme. Rien ne quitte ton iPhone.</p></div>${btn('iaprog','Créer mon programme avec l’IA')}`:natCard())+(iaPb?`<p class="mut sm">Dernier essai sans réponse. Si ça dure, note ce détail : ${esc(iaPb)}</p>`:'');
 async function natChat(q){
  const me=iaRun={k:'chat',txt:''},nu=x=>x.replace(MARK+'\n','');render();scrollTo(0,1e6);let t='';
- try{t=await nat('chat',{demande:nu(askChat(q)),court:nu(askChat(q,1))})}catch{}
+ try{t=await nat('chat',{demande:nu(askChat(q)),court:nu(askChat(q,1))});iaPb=''}catch(e){pb(e)}
  if(iaRun!==me)return;iaRun=null;const x=t?readChat(t):{};let m;
  if(x.txt||x.act)m={r:'a',t:x.txt||'Voici ce que je te propose.',ia:1,...(x.act?{act:x.act}:{})};
  else{const[a,did]=corpsSays(q)||answer(q);m={r:'a',t:a,regle:1,...(did?.length?{did}:{})}}
@@ -739,7 +741,7 @@ const N={
 
 let typer=0;
 function send(t){t=t.trim().slice(0,500);if(!t)return;if(iaRun)return;chatDraft='';undoC=null;if(iaOn()&&!/mal |douleur|malaise|vertige|poitrine|bless/.test(norm(t)+' ')){put('chat',{m:[...chat().map(({n,...x})=>x),{r:'u',t}].slice(-40)});document.activeElement?.blur();if(NAT){natChat(t);return}start('chat',askChat(t),t);render();scrollTo({top:1e6,behavior:calm?'auto':'smooth'});return}const[a,did]=!/mal |douleur|malaise|vertige/.test(norm(t)+' ')&&corpsSays(t)||answer(t);put('chat',{m:[...chat().map(({n,...x})=>x),{r:'u',t},{r:'a',t:a,n:1,...(did?.length?{did}:{})}].slice(-40)});render();type();scrollTo({top:1e6,behavior:calm?'auto':'smooth'})}
-function type(){const e=$('[data-type]');if(!e||calm)return;const t=e.textContent;let i=0;clearInterval(typer);e.setAttribute('aria-label',t);e.textContent='';typer=setInterval(()=>{i+=3;e.textContent=t.slice(0,i);if(i>=t.length||!e.isConnected)clearInterval(typer)},16)}
+function type(){const e=$('[data-type]');if(!e||calm)return;const t=e.textContent;let i=0;clearInterval(typer);e.setAttribute('aria-label',t);e.textContent='';typer=setInterval(()=>{i+=3;e.textContent=t.slice(0,i);if(i>=t.length||!e.isConnected){clearInterval(typer);if(e.isConnected)scrollTo(0,1e6)}},16)}
 
 /* ---------- Actions ---------- */
 function ask(t,body,btns){dlg.innerHTML=`<h2>${t}</h2><div style="margin-top:10px">${body}</div><div class="chips" style="margin-top:20px">${btns.map(([a,l,v])=>`<button data-a="${a}" data-v="${esc(v??'')}">${l}</button>`).join('')}</div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
