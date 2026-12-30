@@ -31,7 +31,7 @@ jobs:
           for n in 1 2; do
             SIMCTL_CHILD_MUSCU_ESSAI=1 xcrun simctl launch --terminate-running-process "$U" perso.muscu.carnet
             D=$(xcrun simctl get_app_container "$U" perso.muscu.carnet data)/Documents
-            for i in $(seq 200); do grep -q FIN "$D/essai.txt" 2>/dev/null && break; sleep 2; done
+            for i in $(seq 200); do grep -q FIN "$D/essai.txt" 2>/dev/null && break; sleep 2; if [ $n = 2 ]; then xcrun simctl io "$U" screenshot essai/v$(printf %02d $i).png >/dev/null 2>&1; fi; done
             xcrun simctl io "$U" screenshot essai/$n.png
             cat "$D/essai.txt" && mv "$D/essai.txt" essai/$n.txt
           done

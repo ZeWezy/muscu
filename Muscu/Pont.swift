@@ -9,6 +9,16 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
     private var veille: Task<Void, Never>?
     private let dossier = Bundle.main.resourceURL!.appending(path: "www")
 
+    private let nav: Navigation
+
+    init(nav: Navigation) {
+        self.nav = nav
+        super.init(nibName: nil, bundle: nil)
+        nav.ouvrir = { [weak self] in self?.appeler("onglet", $0.rawValue) }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
     override func loadView() {
@@ -21,7 +31,7 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
         web.navigationDelegate = self
         web.uiDelegate = self
         web.isOpaque = false
-        web.backgroundColor = UIColor(red: 8 / 255, green: 7 / 255, blue: 13 / 255, alpha: 1)
+        web.backgroundColor = .black
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.showsVerticalScrollIndicator = false
         #if DEBUG
@@ -67,7 +77,13 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
             UIApplication.shared.isIdleTimerDisabled = b["on"] as? Bool ?? false
             rep(nil, nil)
         case "haptique":
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            (Vibration(rawValue: t("style")) ?? .moyen).jouer()
+            rep(nil, nil)
+        case "onglets":
+            nav.maj(b)
+            rep(nil, nil)
+        case "theme":
+            nav.couleurs(b)
             rep(nil, nil)
         case "copier":
             UIPasteboard.general.string = t("texte")
@@ -136,10 +152,10 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
             guard let s, let d = try? JSONSerialization.data(withJSONObject: s, options: .fragmentsAllowed) else { return "null" }
             return String(decoding: d, as: UTF8.self).replacingOccurrences(of: "<", with: "\\u003c")
         }
-        return html.replacingOccurrences(of: "<!--CARNET-->", with: "<script>window.__carnet=\(js(Carnet.lire()));window.__ia=\(js(IA.etat))</script>")
+        return html.replacingOccurrences(of: "<!--CARNET-->", with: "<script>window.__carnet=\(js(Carnet.lire()));window.__onglets=1;window.__ia=\(js(IA.etat))</script>")
     }
 
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.load(URLRequest(url: URL(string: "muscu://app/index.html")!)) }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { nav.visible = false; w.load(URLRequest(url: URL(string: "muscu://app/index.html")!)) }
 
     // Les liens s'ouvrent dans Safari, jamais dans l'app.
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler d: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
@@ -164,6 +180,15 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
             l += "etat IA ensuite : \(IA.etat)\n"
             do { _ = try IA.schema(cases: [["A", "B"], ["C"]]); l += "cases de l'IA : ok\n" } catch { l += "cases de l'IA : ERREUR \(error)\n" }
             do { l += try await w.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page) as? String ?? "?" } catch { l += "ERREUR \(error)" }
+            if l.contains("carnet repris") {
+                // la barre native commande bien la page
+                for o in [Onglet.sport, .repas, .progres, .coach, .jour] {
+                    nav.toucher(o)
+                    try? await Task.sleep(for: .seconds(3.5))
+                    let s = try? await w.callAsyncJavaScript("return document.querySelector('main h1')?.textContent+' | '+[...document.images].filter(i=>i.complete&&i.naturalWidth).length+' images'", arguments: [:], in: nil, contentWorld: .page) as? String
+                    l += "\nbarre native, \(o.titre) : \(s ?? "ERREUR") | barre \(nav.visible ? "visible" : "ERREUR cachee")"
+                }
+            }
             let relu = Carnet.lire().map { $0.count } ?? 0
             l += "\ncarnet sur le disque : \(relu) signes\nFIN\n"
             try? l.write(to: .documentsDirectory.appending(path: "essai.txt"), atomically: true, encoding: .utf8)

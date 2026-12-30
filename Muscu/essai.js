@@ -13,7 +13,7 @@ if(q('[data-a="oui"]')){
 }else{l.push('carnet repris au lancement');
  const f=await fetch('produits/courants.json');l.push('produits courants : '+(await f.json()).length);
  const g=await fetch('produits/12.json');l.push('fichier produits : '+(await g.json()).length);
- await document.fonts.ready;l.push('police : '+[...document.fonts].filter(x=>x.status==='loaded').length);
+ l.push('photo : '+(await(await fetch('photos/buddha.webp')).blob()).size);
  l.push('largeur : '+innerWidth+', déborde : '+(document.documentElement.scrollWidth-innerWidth));
  for(const v of ['sport','repas','progres','coach','jour']){await clic('tab',v);l.push('onglet '+v+', déborde : '+(document.documentElement.scrollWidth-innerWidth))}
  await clic('tab','repas');await clic('rt','menus');await clic('gouts');await clic('goutsok');
