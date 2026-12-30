@@ -1,0 +1,141 @@
+import UIKit
+import WebKit
+
+/// La page de Muscu, servie depuis l'app, et son pont vers l'iPhone.
+final class PageController: UIViewController, WKScriptMessageHandlerWithReply, WKURLSchemeHandler, WKNavigationDelegate, WKUIDelegate {
+    private var web: WKWebView!
+    private let ia = IA()
+    private let dossier = Bundle.main.resourceURL!.appending(path: "www")
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func loadView() {
+        let c = WKWebViewConfiguration()
+        c.setURLSchemeHandler(self, forURLScheme: "muscu")
+        c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "muscu")
+        c.allowsInlineMediaPlayback = true
+        c.mediaTypesRequiringUserActionForPlayback = []
+        web = WKWebView(frame: .zero, configuration: c)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.isOpaque = false
+        web.backgroundColor = UIColor(red: 8 / 255, green: 7 / 255, blue: 13 / 255, alpha: 1)
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.scrollView.showsVerticalScrollIndicator = false
+        #if DEBUG
+        web.isInspectable = true
+        #endif
+        view = web
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        Carnet.copier()
+        web.load(URLRequest(url: URL(string: "muscu://app/index.html")!))
+        NotificationCenter.default.addObserver(self, selector: #selector(retour), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    @objc private func retour() { appeler("iaMaj", IA.etat) }
+
+    private func appeler(_ f: String, _ t: String) {
+        web.callAsyncJavaScript("window[f]?.(t)", arguments: ["f": f, "t": t], in: nil, in: .page)
+    }
+
+    // MARK: Pont
+
+    func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage, replyHandler rep: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
+        guard m.frameInfo.isMainFrame, m.frameInfo.securityOrigin.protocol == "muscu",
+              let b = m.body as? [String: Any], let op = b["op"] as? String else { return rep(nil, "refus") }
+        func t(_ k: String) -> String { b[k] as? String ?? "" }
+        switch op {
+        case "garder":
+            do { try Carnet.ecrire(t("json")); rep(nil, nil) } catch { rep(nil, "\(error)") }
+        case "eveil":
+            UIApplication.shared.isIdleTimerDisabled = b["on"] as? Bool ?? false
+            rep(nil, nil)
+        case "haptique":
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            rep(nil, nil)
+        case "copier":
+            UIPasteboard.general.string = t("texte")
+            rep(nil, nil)
+        case "coller":
+            rep(UIPasteboard.general.string ?? "", nil)
+        case "stop":
+            ia.stop()
+            rep(nil, nil)
+        case "scan":
+            Task {
+                guard await ScanController.autorise() else { return rep(nil, "refus") }
+                present(ScanController { rep($0, nil) }, animated: true)
+            }
+        case "prog":
+            guard let cases = b["cases"] as? [[String]], let reps = b["reps"] as? [String], let repos = b["repos"] as? [String] else { return rep(nil, "demande") }
+            Task {
+                do { rep(try await ia.programme(demande: t("demande"), cases: cases, reps: reps, repos: repos), nil) } catch { rep(nil, "\(error)") }
+            }
+        case "chat":
+            Task {
+                do { rep(try await ia.chat(demande: t("demande"), court: t("court")) { [weak self] in self?.appeler("iaFlux", $0) }, nil) } catch { rep(nil, "\(error)") }
+            }
+        default:
+            rep(nil, "inconnu")
+        }
+    }
+
+    // MARK: Fichiers de la page
+
+    func webView(_ w: WKWebView, start tache: any WKURLSchemeTask) {
+        guard let u = tache.request.url else { return }
+        let f = dossier.appending(path: u.path()).standardizedFileURL
+        guard f.path().hasPrefix(dossier.standardizedFileURL.path()), var d = try? Data(contentsOf: f) else {
+            tache.didReceive(HTTPURLResponse(url: u, statusCode: 404, httpVersion: nil, headerFields: nil)!)
+            return tache.didFinish()
+        }
+        if f.lastPathComponent == "index.html" { d = Data(preparer(String(decoding: d, as: UTF8.self)).utf8) }
+        let type = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "json": "application/json", "woff2": "font/woff2"][f.pathExtension] ?? "application/octet-stream"
+        tache.didReceive(HTTPURLResponse(url: u, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": type, "Content-Length": "\(d.count)", "Cache-Control": "no-store"])!)
+        tache.didReceive(d)
+        tache.didFinish()
+    }
+
+    func webView(_ w: WKWebView, stop tache: any WKURLSchemeTask) {}
+
+    /// Le carnet est remis à la page à chaque chargement, donc aussi après un redémarrage de la page.
+    private func preparer(_ html: String) -> String {
+        func js(_ s: String?) -> String {
+            guard let s, let d = try? JSONSerialization.data(withJSONObject: s, options: .fragmentsAllowed) else { return "null" }
+            return String(decoding: d, as: UTF8.self).replacingOccurrences(of: "<", with: "\\u003c")
+        }
+        return html.replacingOccurrences(of: "<!--CARNET-->", with: "<script>window.__carnet=\(js(Carnet.lire()));window.__ia=\(js(IA.etat))</script>")
+    }
+
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.load(URLRequest(url: URL(string: "muscu://app/index.html")!)) }
+
+    // Les liens s'ouvrent dans Safari, jamais dans l'app.
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler d: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        guard let u = a.request.url, u.scheme != "muscu", u.scheme != "about", u.scheme != "blob" else { return d(.allow) }
+        if u.scheme == "https", a.navigationType == .linkActivated { UIApplication.shared.open(u) }
+        d(.cancel)
+    }
+
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
+        if let u = a.request.url, u.scheme == "https" { UIApplication.shared.open(u) }
+        return nil
+    }
+
+    #if DEBUG
+    // Essai sur l'iPhone simulé : MUSCU_ESSAI=1 joue le parcours de essai.js et écrit le résultat.
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        guard ProcessInfo.processInfo.environment["MUSCU_ESSAI"] != nil, let s = Bundle.main.url(forResource: "essai", withExtension: "js"), let code = try? String(contentsOf: s, encoding: .utf8) else { return }
+        Task {
+            var l = "etat IA : \(IA.etat)\n"
+            do { _ = try IA.schema(cases: [["A", "B"], ["C"]], reps: ["8 à 12"], repos: ["60"]); l += "cases de l'IA : ok\n" } catch { l += "cases de l'IA : ERREUR \(error)\n" }
+            do { l += try await w.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page) as? String ?? "?" } catch { l += "ERREUR \(error)" }
+            let relu = Carnet.lire().map { $0.count } ?? 0
+            l += "\ncarnet sur le disque : \(relu) signes\nFIN\n"
+            try? l.write(to: .documentsDirectory.appending(path: "essai.txt"), atomically: true, encoding: .utf8)
+        }
+    }
+    #endif
+}

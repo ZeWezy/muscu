@@ -1,0 +1,37 @@
+name: Muscu
+options:
+  bundleIdPrefix: perso
+  deploymentTarget: {iOS: "26.0"}
+targets:
+  Muscu:
+    type: application
+    platform: iOS
+    sources:
+      - path: Muscu
+      - {path: www, type: folder, buildPhase: resources}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: perso.muscu.carnet
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Muscu
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSCameraUsageDescription: Pour lire le code-barres de tes aliments.
+        UILaunchScreen: {UIColorName: Fond}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+schemes:
+  Muscu:
+    build: {targets: {Muscu: all}}
