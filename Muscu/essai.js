@@ -4,7 +4,7 @@ const H=webkit.messageHandlers.muscu,vrai=H.postMessage.bind(H),carnet=()=>JSON.
 try{Object.defineProperty(H,'postMessage',{configurable:true,value:m=>{if(m.op==='garder')dernier=m.json;const d=Date.now(),p=vrai(m);if(/^(prog|chat)$/.test(m.op))p.then(r=>l.push(`[${m.op} ${m.demande.length} signes, ${Date.now()-d} ms] ${r}`),e=>l.push(`[${m.op} REFUS] ${e}`));return p}})}catch(e){l.push('espion : '+e)}
 const attend=async(f,s)=>{for(let i=0;i<s*4;i++){if(f())return true;await att(250)}return false};
 if(q('[data-a="oui"]')){
- await clic('oui');for(let i=0;i<7;i++)await clic('qnext');
+ await clic('oui');for(let i=0;i<9;i++)await clic('qnext');
  if(!await attend(()=>q('[data-a="pretok"]'),120))throw Error('programme trop long');
  l.push('programme en '+sec()+' : '+q('h1').textContent+' '+(q('h1').nextElementSibling?.textContent||''));await clic('pretok');
  for(const x of ['Je peux faire du sport si je suis fatigué ?','Remplace le squat par autre chose','Combien de protéines je dois manger pour prendre du muscle ?','Mes charges sont trop lourdes au développé couché','Je veux perdre du ventre vite, je fais quoi ?']){

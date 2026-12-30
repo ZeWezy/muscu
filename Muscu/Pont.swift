@@ -82,9 +82,9 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
                 present(ScanController { rep($0, nil) }, animated: true)
             }
         case "prog":
-            guard let cases = b["cases"] as? [[String]], let reps = b["reps"] as? [String], let repos = b["repos"] as? [String] else { return rep(nil, "demande") }
+            guard let cases = b["cases"] as? [[String]] else { return rep(nil, "demande") }
             Task {
-                do { rep(try await ia.programme(demande: t("demande"), cases: cases, reps: reps, repos: repos), nil) } catch { rep(nil, "\(error)") }
+                do { rep(try await ia.programme(demande: t("demande"), cases: cases), nil) } catch { rep(nil, "\(error)") }
             }
         case "chat":
             Task {
@@ -145,7 +145,7 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
             for _ in 0..<60 where IA.etat != "ok" { try? await Task.sleep(for: .seconds(1)) }
             try? await Task.sleep(for: .seconds(2))
             l += "etat IA ensuite : \(IA.etat)\n"
-            do { _ = try IA.schema(cases: [["A", "B"], ["C"]], reps: ["8 à 12"], repos: ["60"]); l += "cases de l'IA : ok\n" } catch { l += "cases de l'IA : ERREUR \(error)\n" }
+            do { _ = try IA.schema(cases: [["A", "B"], ["C"]]); l += "cases de l'IA : ok\n" } catch { l += "cases de l'IA : ERREUR \(error)\n" }
             do { l += try await w.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page) as? String ?? "?" } catch { l += "ERREUR \(error)" }
             let relu = Carnet.lire().map { $0.count } ?? 0
             l += "\ncarnet sur le disque : \(relu) signes\nFIN\n"

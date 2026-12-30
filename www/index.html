@@ -195,24 +195,97 @@ const Q={
  materiel:['Où tu t\u2019entraînes',{salle:'En salle',halteres:'Maison avec haltères',corps:'Sans matériel'}],
  zones:['Zones à ménager',{'épaules':'Épaules',dos:'Bas du dos',genoux:'Genoux'}]};
 const OKM={salle:['barre','haltères','machine','poulie','corps','lest'],halteres:['haltères','corps'],corps:['corps']};
-const FULL=[['Corps entier A',['squat','pecs','dosh','epaules','gainage']],['Corps entier B',['charniere','epaules','dosv','jambe','gainage']],['Corps entier C',['squat','pecs','dosv','jambe','biceps','triceps']]];
-const SPLIT={2:FULL.slice(0,2),3:FULL,
-4:[['Haut du corps A',['pecs','dosh','epaules','dosv','biceps','triceps']],['Bas du corps A',['squat','charniere','jambe','mollets','gainage']],['Haut du corps B',['dosv','pecs','dosh','epaules','triceps','biceps']],['Bas du corps B',['charniere','squat','jambe','mollets','gainage']]],
-5:[['Poussée',['pecs','epaules','pecs','triceps','gainage']],['Tirage',['dosv','dosh','dosv','biceps','gainage']],['Jambes',['squat','charniere','jambe','mollets','gainage']],['Haut du corps',['pecs','dosh','epaules','dosv','biceps','triceps']],['Bas du corps',['charniere','squat','jambe','mollets']]]};
-const BIG=['squat','charniere','pecs','epaules','dosh','dosv'];
+/* ---------- Exercices ajoutés, et familles plus précises ---------- */
+add('hack','Hack squat','squat','machine',10,[20,50,90],['genoux'],"Dos collé au dossier, descends lentement, pousse avec tout le pied.");
+add('bulgare','Fentes bulgares haltères','unil','haltères',2,[6,12,20],['genoux'],"Pied arrière sur un banc, descends droit, pousse avec la jambe avant.");
+add('hipth','Hip thrust haltère','fessier','haltères',2,[10,20,32],[],"Haut du dos sur un banc, haltère sur les hanches, serre les fessiers en haut.");
+add('pontun','Pont fessier une jambe','fessier','corps',0,[0,0,0],[],"Une jambe tendue, pousse dans le talon, hanches bien à plat.");
+add('glisse','Leg curl glissé au sol','ischio','corps',0,[0,0,0],[],"Sur le dos, talons sur une serviette, hanches hautes, ramène les talons vers toi.");
+add('dib','Développé incliné barre','incline','barre',2.5,[20,40,65],['épaules'],"Banc à 30°, barre vers le haut de la poitrine.");
+add('pompesd','Pompes pieds surélevés','incline','corps',0,[0,0,0],['épaules'],"Pieds sur une chaise, corps aligné, descends la poitrine vers le sol.");
+add('ecart','Écartés à la poulie','pecsiso','poulie',2.5,[5,10,17.5],['épaules'],"Coudes à peine fléchis, referme les bras comme pour enlacer.");
+add('pecdeck','Pec deck','pecsiso','machine',5,[20,35,55],[],"Dos collé, referme sans élan et marque une seconde.");
+add('ecarth','Écartés haltères','pecsiso','haltères',1,[4,8,14],['épaules'],"Coudes à peine fléchis, ouvre jusqu’à sentir l’étirement, sans forcer.");
+add('epm','Développé épaules machine','epaules','machine',5,[10,25,45],['épaules'],"Dos collé au dossier, pousse sans verrouiller les coudes.");
+add('latep','Élévations latérales poulie','late','poulie',2.5,[2.5,5,10],[],"Lève le bras jusqu’à l’horizontale, sans élan.");
+add('facepull','Face pull à la poulie','arriere','poulie',2.5,[7.5,15,25],[],"Tire la corde vers le visage, coudes hauts.");
+add('oiseau','Oiseau haltères','arriere','haltères',1,[3,6,10],[],"Buste penché, ouvre les bras en serrant les omoplates.");
+add('ysol','Élévations en Y au sol','arriere','corps',0,[0,0,0],[],"Sur le ventre, bras en Y, décolle les bras et tiens une seconde.");
+add('rowch','Rowing buste appuyé','dosh','machine',5,[20,40,65],[],"Poitrine contre le support, tire les coudes vers l’arrière.");
+add('rowinv','Rowing inversé sous une table','dosh','corps',0,[0,0,0],[],"Table solide, corps droit, tire la poitrine vers le bord.");
+add('marteau','Curl marteau','biceps','haltères',1,[5,10,16],[],"Pouces vers le haut, coudes fixes.");
+add('trino','Extension triceps au-dessus de la tête, poulie','triceps','poulie',2.5,[7.5,15,25],['épaules'],"Dos à la poulie, coudes serrés près de la tête.");
+add('molm','Mollets à la machine','mollets','machine',5,[20,50,90],[],"Descends jusqu’à l’étirement, monte haut et marque une seconde.");
+add('molh','Mollets avec haltère','mollets','haltères',2,[8,16,26],[],"Avant du pied sur une marche, une seconde en haut et en bas.");
+add('crunchp','Crunch à la poulie','gainage','poulie',2.5,[10,20,35],[],"À genoux, enroule le dos, les hanches ne bougent pas.");
+add('releve','Relevé de genoux allongé','gainage','corps',0,[0,0,0],[],"Bas du dos au sol, ramène les genoux et décolle un peu les fesses.");
+for(const[f,l]of Object.entries({unil:'fenteh fente',quadiso:'legext',ischio:'legcurl',fessier:'hipt pont',incline:'dih',late:'late'}))for(const i of l.split(' '))EX[i].f=f;
 
-const plan=(id,p)=>{const e=EX[id],big=BIG.includes(e.f)&&id!=='late';
- if(e.u==='s')return{id,s:3,lo:20,hi:60,r:60};
- let o=p.but==='force'&&big&&e.m!=='corps'?{s:4,lo:4,hi:6,r:180}:p.but==='forme'?{s:3,lo:10,hi:15,r:60}:{s:3,lo:8,hi:12,r:big?120:75};
- if(e.m==='corps'&&p.but!=='forme')o={s:3,lo:8,hi:20,r:75};
- if(p.niveau==2&&big&&o.s===3)o.s=4;
- return{id,...o}};
-const choices=(f,p)=>Object.values(EX).filter(e=>e.f===f&&OKM[p.materiel].includes(e.m)&&!e.z.some(z=>p.zones.includes(z)));
-const makeProg=p=>{const used={};return SPLIT[p.jours].map(([nom,fs])=>{const here=[];
- for(const f of fs){let c=choices(f,p);if(p.materiel==='salle'){const g=c.filter(e=>e.m!=='corps');if(g.length)c=g}
-  c=c.filter(e=>!here.some(h=>h.id===e.id));if(!c.length)continue;
-  const e=c[(used[f]||0)%c.length];used[f]=(used[f]||0)+1;here.push(plan(e.id,p))}
- return{nom,exos:here}})};
+/* ---------- Le programme ----------
+   Chaque séance est une liste de cases : [rôle, importance, exercices possibles du meilleur au dernier recours].
+   P : exercice principal, lourd, en premier. S : second gros exercice. I : isolation. G : abdos.
+   Repères : chaque muscle au moins deux fois par semaine, environ 10 séries par semaine pour prendre du muscle,
+   charges lourdes sur les principaux pour la force (ACSM 2026). La durée choisie enlève d'abord les cases les moins importantes. */
+const TECH=['squat','sdt','rdl','row','dm','dib','trac','bulgare','ecart'];
+const L={
+ quad:'squat presse hack goblet bulgare squatpdc hipt hipth pontun',quad2:'presse goblet hack squat bulgare squatpdc',
+ char:'rdl rdlh hipt hipth pontun pont',fes:'hipt hipth rdlh pontun pont',uni:'bulgare fenteh fente',qiso:'legext fenteh fente',isch:'legcurl glisse rdlh pontun',
+ pec:'dc dch chest pompes',pec2:'dch chest dc pompes',inc:'dih dib pompesd chest pompes',piso:'ecart pecdeck ecarth diam',
+ dosh:'row rowp rowch rowh rowinv superman',dosh2:'rowp rowh rowch rowinv superman',dosv:'latp trac pullo rowh superman rowinv',
+ ep:'dmh dm epm pike',lat:'late latep',arr:'facepull oiseau ysol',bi:'curl curlp marteau',tri:'tric trino trich diam',mol:'molm molh mol',abs:'planche crunchp releve gaincote deadbug'};
+const BASA=['Bas du corps A','Quadriceps en priorité, puis l’arrière des jambes, les mollets et les abdos.',['P1quad','S1char','I1qiso','I1isch','I2mol','G2abs']],
+ BASB=['Bas du corps B','Fessiers et arrière des jambes en priorité, puis un rappel de quadriceps.',['P1fes','S1quad2','S2uni','I1isch','I2mol','G2abs']],
+ FA=['Corps entier A','Les cuisses et la poitrine d’abord, au plus lourd, puis le dos et l’arrière des cuisses.',['P1quad','P1pec','S1dosh','I1isch','I2lat','I2tri','G2abs']],
+ FB=['Corps entier B','L’arrière des jambes d’abord, puis le dos en largeur et le haut des pectoraux.',['P1char','S1dosv','S1inc','S1uni','I2bi','I2arr','I3mol']],
+ FC=['Corps entier C','Un rappel de tous les muscles, avec les épaules et le dos au centre.',['P1quad2','S1ep','S1dosh2','S1pec2','I2isch','I3bi','I3tri','G3abs']];
+const SEMAINE={2:[FA,FB],3:[FA,FB,FC],
+ 4:[['Haut du corps A','Poitrine et dos lourds, en premier, puis les épaules et les bras.',['P1pec','P1dosh','S1ep','S2dosv','I1tri','I2bi','I3lat']],BASA,['Haut du corps B','Le dos en premier, puis le haut des pectoraux, les épaules et les bras.',['P1dosv','S1inc','S1dosh2','I1piso','I1lat','I2bi','I2tri','I3arr']],BASB],
+ 5:[['Poussée','Poitrine, épaules et triceps, du plus lourd au plus léger.',['P1pec','S1ep','S1inc','I1lat','I1tri','I3piso']],['Tirage','Dos, arrière des épaules et biceps, du plus lourd au plus léger.',['P1dosv','S1dosh','S2dosh2','I1arr','I1bi','I3bi']],[...['Jambes'],BASA[1],BASA[2]],['Haut du corps','Second passage de la semaine pour tout le haut, un peu plus léger.',['S1inc','S1dosh2','S1dosv','I1lat','I2piso','I2bi','I2tri']],['Bas du corps',BASB[1],BASB[2]]]};
+/* [séries selon le niveau, répétitions, repos] ; la première ligne « 0 » remplace P pour un débutant */
+const DOSE={muscle:{0:[3,8,12,120],P:[[3,4,4],6,10,150],S:[[3,3,4],8,12,120],I:[[3,3,3],10,15,75]},force:{0:[3,5,8,150],P:[[3,4,5],3,6,180],S:[[3,3,3],6,10,150],I:[[2,3,3],10,15,75]},forme:{0:[3,8,12,90],P:[[3,3,4],8,12,90],S:[[3,3,3],10,15,75],I:[[2,2,3],12,18,45]}};
+const GROS=['squat','charniere','fessier','unil','pecs','incline','epaules','dosh','dosv'];
+const role=id=>EX[id].f==='gainage'?'G':GROS.includes(EX[id].f)?'S':'I';
+const plan=(id,p,o)=>{const e=EX[id],n=+p.niveau||0;if(!o||o==='G'||e.f==='gainage')o=role(id);
+ if(e.u==='s')return{id,o:'G',s:3,lo:20,hi:60,r:45};
+ if(o==='G')return{id,o,s:3,lo:10,hi:15,r:45};
+ if(o==='P'&&!GROS.includes(e.f))o='S';
+ const max=['squat','dc','sdt','dm','trac'].includes(id);if(p.but==='force'&&id==='sdt')o='P';
+ const d=o==='P'&&p.but==='force'&&n&&!max?[4,5,8,150]:DOSE[p.but][o==='P'&&!n?0:o],[s,lo,hi,r]=d;let x={id,o,s:Array.isArray(s)?s[n]:s,lo,hi,r};
+ if(e.m==='corps')x={...x,lo:8,hi:20,r:Math.min(r,90)};
+ if(id==='sdt')x.s=3;
+ return x};
+const permis=(e,p)=>OKM[p.materiel].includes(e.m)&&!e.z.some(z=>p.zones.includes(z));
+/* équivalents pour « Remplacer l'exercice » : la même famille d'abord, puis les voisines */
+const VOISINS={unil:['squat'],quadiso:['unil','squat'],ischio:['charniere','fessier'],fessier:['charniere'],charniere:['fessier'],incline:['pecs'],pecs:['incline'],pecsiso:['pecs'],late:['arriere'],dosv:['dosh'],dosh:['dosv']};
+const choices=(f,p)=>[f,...VOISINS[f]||[]].flatMap(g=>Object.values(EX).filter(e=>e.f===g&&permis(e,p)));
+const duree=xs=>Math.max(10,Math.round((xs.reduce((a,x)=>a+x.s*(x.r+40)+60,0)/60+5)/5)*5);
+const PRIO={pecs:['pecs','incline','pecsiso'],dos:['dosh','dosv'],epaules:['epaules','late','arriere'],bras:['biceps','triceps'],cuisses:['squat','unil','quadiso'],fessiers:['fessier','charniere','ischio']};
+const makeProg=p=>{const vu={},n=+p.niveau||0,force=(p.prio||[]).flatMap(k=>PRIO[k]||[]);
+ const sem=SEMAINE[p.jours].map(([nom,why,cases])=>{let xs=[];const pris=[];
+  for(const c of cases){const o=c[0],k=c.slice(2);let ids=L[k].split(' ');if(k==='char'&&p.but==='force'&&n)ids=['sdt',...ids];if(k==='dosv'&&n===2)ids=['trac',...ids.filter(i=>i!=='trac')];
+   ids=ids.filter(i=>permis(EX[i],p)&&!pris.includes(i)&&(i!=='pullo'||p.materiel!=='salle'));
+   if(p.materiel==='salle'&&ids.some(i=>EX[i].m!=='corps')&&o!=='G')ids=ids.filter(i=>EX[i].m!=='corps');
+   if(!n&&ids.some(i=>!TECH.includes(i)))ids=ids.filter(i=>!TECH.includes(i));
+   if(!ids.length)continue;
+   const id=o==='P'&&k!=='quad2'?ids[0]:ids.find(i=>!vu[i]&&EX[i].f===EX[ids[0]].f&&(EX[i].m!=='corps'||EX[ids[0]].m==='corps'))||ids[0];vu[id]=1;pris.push(id);
+   const x=plan(id,p,o),pr=force.includes(EX[id].f);x.c=ids.filter(i=>EX[i].f===EX[id].f).slice(0,3);if(!x.c.includes(id))x.c=[id,...x.c].slice(0,3);
+   xs.push({x,k:pr?0:+c[1],pr})}
+  for(const k of['abs','mol','abs'])if(xs.length<4){const id=L[k].split(' ').find(i=>permis(EX[i],p)&&!pris.includes(i));if(id){pris.push(id);xs.push({x:{...plan(id,p,'I'),c:[id]},k:1})}}
+  const deja=new Set();for(const y of xs)if(y.pr&&!deja.has(EX[y.x.id].f)&&y.x.s<5){y.x.s++;deja.add(EX[y.x.id].f)}
+  const max=+p.duree||60,L2=()=>xs.map(y=>y.x);
+  while(duree(L2())>max&&xs.length>4){const m=Math.max(...xs.map(y=>y.k));if(m<2)break;xs.splice(xs.findLastIndex(y=>y.k===m),1)}
+  while(duree(L2())>max){const y=xs.findLast(y=>y.x.s>2&&!y.pr&&y.x.o!=='P')||xs.findLast(y=>y.x.s>3)||xs.findLast(y=>y.x.s>2);if(!y)break;y.x.s--}
+  return{nom,why,exos:L2()}});
+ /* aucun bras oublié : si biceps ou triceps a sauté faute de temps, il prend la place d'un petit exercice dont le muscle est travaillé ailleurs */
+ for(const k of['tri','bi']){const f=k==='tri'?'triceps':'biceps',tout=sem.flatMap(g=>g.exos);if(tout.some(x=>EX[x.id].f===f))continue;
+  const id=L[k].split(' ').find(i=>permis(EX[i],p)&&(n||!TECH.includes(i)));if(!id)continue;
+  const nb=x=>tout.filter(y=>muscle(y.id)===muscle(x.id)).length;let mieux=null;
+  sem.forEach(g=>{if(!g.exos.some(x=>/^(Pectoraux|Dos)$/.test(muscle(x.id))))return;g.exos.forEach((x,i)=>{if((x.o==='I'||x.o==='G')&&!['biceps','triceps'].includes(EX[x.id].f)&&nb(x)>1&&(!mieux||nb(x)+(force.includes(EX[x.id].f)?-9:0)>mieux.v))mieux={g,i,s:x.s,v:nb(x)+(force.includes(EX[x.id].f)?-9:0)}})});
+  if(mieux)mieux.g.exos.splice(mieux.i,1),mieux.g.exos.push({...plan(id,p,'I'),s:Math.min(3,mieux.s),c:L[k].split(' ').filter(i=>permis(EX[i],p)&&(n||!TECH.includes(i))).slice(0,3)})}
+ return sem};
+/* séries par muscle sur une semaine, pour montrer l'équilibre */
+const volume=prog=>{const v={};prog.forEach(g=>g.exos.forEach(x=>{const k=muscle(x.id);v[k]=(v[k]||0)+x.s}));return Object.entries(v).sort((a,b)=>b[1]-a[1])};
+
 
 /* ---------- Données : copie locale + base privée ---------- */
 const LS='muscu-v1';
@@ -294,10 +367,12 @@ const perf=(id,s)=>s?(EX[id].m==='corps'||(EX[id].m==='lest'&&!s.kg)?`${s.reps} 
 
 
 delete Q.zones;
-Object.assign(Q,{but:['Ton objectif ?',{muscle:['Prendre du muscle','8 à 12 répétitions, volume élevé'],force:['Gagner en force','4 à 6 répétitions, charges lourdes'],forme:['Perdre du gras','Séries longues, repos courts']}],
+Object.assign(Q,{but:['Ton objectif ?',{muscle:['Prendre du muscle','6 à 15 répétitions, chaque muscle deux fois par semaine'],force:['Gagner en force','3 à 6 répétitions sur les gros exercices, longs repos'],forme:['Perdre du gras','Muscles gardés, repos courts']}],
  niveau:['Ton expérience ?',{0:['Je débute','Moins de 6 mois'],1:['J’ai les bases','Plus de 6 mois'],2:['Je suis à l’aise','Plus de 2 ans']}],
  materiel:['Où t’entraînes-tu ?',{salle:['En salle','Barres, machines, poulies'],halteres:['À la maison','Avec des haltères'],corps:['Sans matériel','Au poids du corps']}],
- jours:['Combien de séances par semaine ?',{2:['2 séances','Corps entier'],3:['3 séances','Corps entier'],4:['4 séances','Haut et bas du corps'],5:['5 séances','Poussée, tirage, jambes']}],
+ jours:['Combien de séances par semaine ?',{2:['2 séances','Corps entier'],3:['3 séances','Corps entier, trois séances différentes'],4:['4 séances','Haut et bas du corps'],5:['5 séances','Poussée, tirage, jambes, puis haut et bas']}],
+ duree:['Combien de temps par séance ?',{45:['45 minutes','L’essentiel'],60:['Une heure','Le bon équilibre'],75:['1 h 15','Plus de volume']}],
+ prio:['Des muscles à privilégier ?',{pecs:['Pectoraux',''],dos:['Dos',''],epaules:['Épaules',''],bras:['Bras',''],cuisses:['Cuisses',''],fessiers:['Fessiers','']},1],
  zones:['Une zone à ménager ?',{'épaules':['Épaules','J’évite ce qui les charge le plus'],dos:['Bas du dos','Je limite les charges penchées'],genoux:['Genoux','Je choisis plus doux']},1],
  ton:['Quel ton pour ton coach ?',{froid:['Direct','L’essentiel, sans détour'],dur:['Exigeant','Il te pousse'],pose:['Calme','Il t’accompagne']}],
  noter:['Que veux-tu noter en plus ?',{feel:['Mon ressenti','Facile, juste bien ou trop dur'],note:['Une note de séance','Douleur, forme du jour, réglages']},1]});
@@ -350,13 +425,13 @@ const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]||I
 /* anneau : q de 0 à 1 */
 const ring=(q,sz,w,col='var(--acl)')=>{const c=`cx="${sz/2}" cy="${sz/2}" r="${(sz-w)/2}" stroke-width="${w}"`;return`<svg class="ring" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}" aria-hidden="true"><circle ${c}/>${q>0?`<circle ${c} pathLength="1" style="stroke:${col};--o:${1-Math.max(.012,Math.min(1,q))}"/>`:''}</svg>`};
 const spark=l=>{if(l.length<2)return'';const a=Math.min(...l),b=Math.max(...l),X=i=>3+i*94/(l.length-1),Y=v=>b===a?16:28-(v-a)/(b-a)*24;return`<svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${l.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/></svg>`};
-const MUSCLES={squat:'Cuisses',jambe:'Cuisses',charniere:'Arrière des jambes',pecs:'Pectoraux',epaules:'Épaules',dosh:'Dos',dosv:'Dos',biceps:'Biceps',triceps:'Triceps',gainage:'Abdos',mollets:'Mollets'},muscle=id=>MUSCLES[EX[id]?.f]||'Autres';
+const MUSCLES={squat:'Quadriceps',unil:'Quadriceps',quadiso:'Quadriceps',charniere:'Fessiers et ischios',fessier:'Fessiers et ischios',ischio:'Fessiers et ischios',pecs:'Pectoraux',incline:'Pectoraux',pecsiso:'Pectoraux',epaules:'Épaules',late:'Épaules',arriere:'Épaules',dosh:'Dos',dosv:'Dos',biceps:'Biceps',triceps:'Triceps',gainage:'Abdos',mollets:'Mollets'},muscle=id=>MUSCLES[EX[id]?.f]||'Autres';
 const TICK='<span class="tick" aria-hidden="true"><svg viewBox="0 0 18 18" width="18" height="18"><path d="M4 9.5l3.5 3.5L14 6"/></svg></span>';
 const btn=(a,t,c='cta',v='')=>`<button class="${c}" data-a="${a}" data-v="${esc(v)}">${t}</button>`;
 const bar=q=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,q))}%"></i></div>`;
 let shown='';
 function render(){if(!ready)return;const y=scrollY,p=P();let k,h,n=false;
- if(!p||onb){onb=onb||{but:'muscle',niveau:0,materiel:'salle',jours:3,zones:[],ton:'froid',noter:['feel','note'],step:'debut'};[k,h]=vOnb()}
+ if(!p||onb){onb=onb||{but:'muscle',niveau:0,materiel:'salle',jours:3,duree:60,prio:[],zones:[],ton:'froid',noter:['feel','note'],step:'debut'};[k,h]=vOnb()}
  else if(ready1&&!view){k='pret';h=vPret()}
  else if(view==='seance'&&W()){k='s'+W().i;h=vSeance()}
  else if(view==='ajout'){k=view;h=vAjout()}else if(view==='corps'){k=view;h=vCorps()}else if(view==='scan'){k=view;h=vScan()}else if(view==='ia'){k=view+(REQ()?.k||'')+(iaRun?'r':iaNew?1:'');h=vIA()}
@@ -371,12 +446,13 @@ const go=()=>{shown='';NAT&&nat('eveil',{on:view==='seance'});render()};
 function count(){if(calm)return;app.querySelectorAll('[data-n]').forEach(e=>{const to=+e.dataset.n,t0=performance.now(),f=t=>{const q=Math.min(1,(t-t0)/800),k=1-(1-q)**3;e.textContent=nf(Math.round(to*k));if(q<1&&e.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f)});
  app.querySelectorAll('[data-to]').forEach(e=>requestAnimationFrame(()=>requestAnimationFrame(()=>e.style.width=e.dataset.to+'%')))}
 
-function vOnb(){const v=onb,ed=!!P();if(v.step==='debut')return['debut',`<div class="glow" aria-hidden="true"></div><div class="grow"></div><h1 style="font-size:50px">Ton programme, fait pour toi</h1><p style="font-size:18px" class="mut">Sept questions, puis tes séances sont prêtes. Tes charges s’ajustent ensuite toutes seules.</p><div class="grow"></div>${btn('oui','Commencer')}${NAT?btn('colle','Reprendre mon ancien carnet','lk'):''}`];
+function vOnb(){const v=onb,ed=!!P();if(v.step==='debut')return['debut',`<div class="glow" aria-hidden="true"></div><div class="grow"></div><h1 style="font-size:50px">Ton programme, fait pour toi</h1><p style="font-size:18px" class="mut">Neuf questions, puis tes séances sont prêtes. Tes charges s’ajustent ensuite toutes seules.</p><div class="grow"></div>${btn('oui','Commencer')}${NAT?btn('colle','Reprendre mon ancien carnet','lk'):''}`];
  const q=KEYS[qi],[t,o,multi]=Q[q];
  return['q'+qi,`<div><div class="row" style="min-height:44px"><span class="mut">${qi+1} sur ${KEYS.length}</span>${qi||ed?'<button data-a="qback" class="mut" style="font-weight:600">Retour</button>':''}</div>${bar((qi+1)/KEYS.length*100)}<h1 style="margin-top:26px">${t}</h1>${multi?'<p class="mut" style="margin-top:8px">Plusieurs choix possibles, ou aucun.</p>':''}</div>
  <div style="display:grid;gap:10px">${Object.entries(o).map(([i,[a,b]])=>`<button class="pickq" data-a="pick" data-v="${i}" aria-pressed="${multi?v[q].includes(i):String(v[q])===i}"><span><b>${a}</b>${b}</span>${TICK}</button>`).join('')}</div>
  ${q==='zones'?'<p class="mut sm">En cas de douleur, vois d’abord un médecin ou un kiné.</p>':''}<div class="grow"></div>${btn('qnext',qi<KEYS.length-1?'Continuer':ed?'Refaire mon programme':'Créer mon programme')}`]}
-const vPret=()=>`<div><h1>Ton programme est prêt</h1><p class="mut" style="margin-top:8px">${esc(Q.but[1][P().but][0])}, ${P().jours} séances par semaine.${P().ia?' Créé par l’IA de ton iPhone.':''}</p></div><div style="display:grid;gap:12px">${P().prog.map(g=>`<div class="card"><div class="row"><h2>${esc(g.nom)}</h2><span class="mut">${minutes(g.exos)} min</span></div><p class="mut" style="margin-top:6px">${g.exos.map(x=>esc(EX[x.id].n)).join(', ')}</p>${g.why?`<p style="margin-top:8px">${esc(g.why)}</p>`:''}</div>`).join('')}</div><div class="grow"></div>${btn('pretok','C’est parti')}${NAT?(!iaOn()?natCard():P().ia?'':btn('iaprog','Le faire créer par l’IA','lk')):btn(iaOn()?'iaprog':'ia','Le faire créer par l’IA de mon iPhone','lk')}`;
+const vVol=g=>{const v=volume(g);return`<div class="card"><h2>Séries par semaine</h2><p class="mut" style="margin-top:6px">Pour vérifier l’équilibre entre tes muscles. Les bras et les épaules travaillent aussi pendant les développés et les tirages.</p><div class="mus">${v.map(([k,n])=>`<div><span>${k}</span><b>${n}</b>${bar(n/v[0][1]*100)}</div>`).join('')}</div></div>`};
+const vPret=()=>`<div><h1>Ton programme est prêt</h1><p class="mut" style="margin-top:8px">${esc(Q.but[1][P().but][0])}, ${P().jours} séances par semaine.${P().ia?' Créé par l’IA de ton iPhone.':''}</p></div><div style="display:grid;gap:12px">${P().prog.map(g=>`<div class="card"><div class="row"><h2>${esc(g.nom)}</h2><span class="mut">${minutes(g.exos)} min</span></div>${g.why?`<p class="mut" style="margin-top:6px">${esc(g.why)}</p>`:''}<ul class="ex" style="margin-top:8px">${g.exos.map(x=>`<li><b>${esc(EX[x.id].n)}</b><em>${x.s} × ${x.lo} à ${x.hi}${EX[x.id].u==='s'?' s':''}</em><small>${muscle(x.id)}</small><small class="mut">repos ${x.r} s</small></li>`).join('')}</ul></div>`).join('')}</div>${vVol(P().prog)}<div class="grow"></div>${btn('pretok','C’est parti')}${NAT?(!iaOn()?natCard():P().ia?'':btn('iaprog','Le faire créer par l’IA','lk')):btn(iaOn()?'iaprog':'ia','Le faire créer par l’IA de mon iPhone','lk')}`;
 
 const load=(e,t)=>e.m==='corps'||(e.m==='lest'&&!t.kg)?t.reps+' '+e.u:nf(t.kg)+' kg';
 function vJour(){const p=P(),w=W(),d=day??nextDay(),g=p.prog[d]||p.prog[0],T=g.exos.map(x=>[x,target(x)]),gm=game(),h=sessions(),m=monday(),l=h.at(-1),days=l?Math.floor((Date.now()-l.debut)/DAY):0,b2=[...T].sort((a,b)=>b[1].w-a[1].w)[0],done=h.filter(s=>s.debut>=+m).length,gl=goal(),eat=sum(eaten(iso())),kg=weighs();
@@ -386,7 +462,7 @@ function vJour(){const p=P(),w=W(),d=day??nextDay(),g=p.prog[d]||p.prog[0],T=g.e
  <section class="hero"><p>${w?'Séance en cours':done>=p.jours?'Semaine complète. La prochaine':`Séance ${done+1} sur ${p.jours} cette semaine`}</p><h2>${esc(w?w.nom:g.nom)}</h2><p>${mus.map(esc).join(', ')}</p><div class="stats"><span><b class="num">${minutes(g.exos)}</b>minutes</span><span><b class="num">${g.exos.length}</b>exercices</span><span><b class="num">${g.exos.reduce((a,x)=>a+x.s,0)}</b>séries</span></div>${w?`<button class="go" data-a="resume">${ic('play')}Reprendre</button>`:`<button class="go" data-a="start">${ic('play')}Commencer</button><button class="ghost" data-a="short">Version courte, 20 minutes</button>`}</section>
  <div class="tiles"><button class="tile" data-a="tab" data-v="repas"><span class="mut">Calories</span>${gl?`<span class="rg">${ring(eat.k/gl.kcal,100,10,'var(--cal)')}<span><b class="num">${r0(Math.abs(gl.kcal-eat.k))}</b>${eat.k<=gl.kcal?'restantes':'en plus'}</span></span>`:'<b class="call">Trouver mon objectif</b>'}</button>
  <button class="tile" data-a="tab" data-v="poids"><span class="mut">Poids</span>${kg.length?`<span class="kgv"><b class="num">${nf(kg.at(-1)[1])}</b> kg</span>${spark(kg.slice(-14).map(x=>avgAt(x[0])))||'<span class="mut sm">Une pesée de plus et la courbe démarre.</span>'}`:'<b class="call">Noter mon poids</b>'}</button></div>
- <div class="say">${ic('coach')}<p>${esc(mot)}</p></div>
+ <div class="say">${ic('coach')}<p>${esc(mot)}</p></div>${p.v===2||w?'':`<div class="card"><h2>Ton programme date de l’ancienne version</h2><p class="mut" style="margin:6px 0 14px">Les nouveaux sont mieux équilibrés. Tes séances et tes charges restent.</p>${btn('redo','Refaire mon programme','cta alt')}</div>`}
  <div><h2>Au programme</h2><ul class="ex pg">${T.map(([x,t])=>`<li><span class="gl">${ic(EX[x.id].m)}</span><span><b>${esc(EX[x.id].n)}</b><small>${x.s} × ${t.reps}${EX[x.id].u==='s'?' s':''}, repos ${x.r} s</small></span><span><em>${load(EX[x.id],t)}</em><small>${esc(t.tag)}</small></span></li>`).join('')}</ul></div>
  ${w?'':`<div><h2 style="margin-bottom:12px">Changer de séance</h2><div class="chips">${p.prog.map((q,i)=>`<button data-a="day" data-v="${i}" aria-pressed="${i===d}">${esc(q.nom)}</button>`).join('')}</div></div>`}`}
 
@@ -463,7 +539,7 @@ let undoC=null;
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ');
 const STOP=/^(a|la|le|les|de|du|des|barre|haltere|halteres|poulie|un|bras|au|aux|corps|poids|leg)$/;
 function findEx(t){const inP=[...new Set(P().prog.flatMap(g=>g.exos.map(x=>x.id)))];let b=null,bs=0;for(const id of[...inP,...Object.keys(EX)]){const w=norm(EX[id].n).split(/[ -]+/).filter(x=>!STOP.test(x)),n=w.filter(x=>t.includes(x.replace(/s$/,''))).length/w.length+(inP.includes(id)?.3:0);if(n>bs+.001&&n>=.55){b=id;bs=n}}return b}
-function swapAll(p,test,did){for(const g of p.prog)g.exos.forEach((x,i)=>{if(!test(x.id))return;const c=choices(EX[x.id].f,p).filter(e=>e.id!==x.id&&!g.exos.some(y=>y&&y.id===e.id));const e=c.find(e=>e.m!=='corps')||c[0];if(e){did.push(`${EX[e.id].n} remplace ${EX[x.id].n}`);g.exos[i]=plan(e.id,p)}else if(g.exos.length>2&&EX[x.id].z.some(z=>p.zones.includes(z))){did.push(`${EX[x.id].n} disparaît`);g.exos[i]=null}}),g.exos=g.exos.filter(Boolean)}
+function swapAll(p,test,did){for(const g of p.prog)g.exos.forEach((x,i)=>{if(!test(x.id))return;const c=choices(EX[x.id].f,p).filter(e=>e.id!==x.id&&!g.exos.some(y=>y&&y.id===e.id));const e=c.find(e=>e.m!=='corps')||c[0];if(e){did.push(`${EX[e.id].n} remplace ${EX[x.id].n}`);g.exos[i]={...plan(e.id,p,x.o),s:x.s}}else if(g.exos.length>2&&EX[x.id].z.some(z=>p.zones.includes(z))){did.push(`${EX[x.id].n} disparaît`);g.exos[i]=null}}),g.exos=g.exos.filter(Boolean)}
 function answer(txt){const t=norm(txt),p=clone(P()),did=[],h=sessions(),kept=()=>{const u=[...new Set(did)];if(u.length){undoC=clone(P());put('profil',p)}return u};
  if(/poitrine|thorax|malaise|evanoui|vertige|souffle coupe|n arrive (pas|plus) a respirer/.test(t)&&/mal|douleur|malaise|evanoui|vertige|souffle|respirer|serre/.test(t))return['Arrête tout de suite et assieds-toi. Si la douleur serre, dure, ou si tu respires mal, appelle le 15 ou le 112. Aucune séance ne vaut ça.'];
  const z=/epaule/.test(t)?'épaules':/dos|lombaire/.test(t)?'dos':/genou/.test(t)?'genoux':'';
@@ -615,28 +691,26 @@ const RACC='shortcuts://run-shortcut?name=Muscu&input=clipboard';
 const DECRIS='Récupère le contenu du presse-papiers. Donne ce texte à l’action Utiliser le modèle, avec le modèle Sur l’appareil et une réponse de type Texte. Copie la réponse dans le presse-papiers. Ouvre ensuite l’app Safari.';
 let iaErr='',iaNew=null;
 const names=()=>{const p=P(),u={};p.prog.forEach(g=>g.exos.forEach(x=>{u[x.id]=1;choices(EX[x.id].f,p).forEach(e=>u[e.id]=1)}));return Object.keys(u)};
-const profil=()=>{const p=P();return`Objectif : ${Q.but[1][p.but][0].toLowerCase()}. Niveau : ${Q.niveau[1][p.niveau][0].toLowerCase()}. Lieu : ${Q.materiel[1][p.materiel].join(', ').toLowerCase()}. ${p.jours} séances par semaine.${p.zones.length?` À ménager : ${p.zones.join(', ')}.`:''}`};
+const profil=()=>{const p=P();return`Objectif : ${Q.but[1][p.but][0].toLowerCase()}. Niveau : ${Q.niveau[1][p.niveau][0].toLowerCase()}. Lieu : ${Q.materiel[1][p.materiel].join(', ').toLowerCase()}. ${p.jours} séances par semaine${p.duree?` de ${p.duree} minutes`:''}.${p.prio?.length?` À privilégier : ${p.prio.map(k=>Q.prio[1][k][0]).join(', ').toLowerCase()}.`:''}${p.zones.length?` À ménager : ${p.zones.join(', ')}.`:''}`};
 /* demande 1 : le programme. L'IA choisit dans des listes, l'app garde les limites. */
 const L6='abcdef';
-function slots(){const p=P();return p.prog.map(g=>g.exos.map(x=>{let c=choices(EX[x.id].f,p);if(p.materiel==='salle'&&c.some(e=>e.m!=='corps'))c=c.filter(e=>e.m!=='corps');c=c.slice(0,6);return c.some(e=>e.id===x.id)?c:[EX[x.id],...c].slice(0,6)}))}
-function askProg(){const p=P(),sl=slots(),R={muscle:'8 à 12 répétitions, repos 60 à 120 secondes',force:'4 à 6 répétitions, repos 120 à 180 secondes',forme:'12 à 15 répétitions, repos 45 à 75 secondes'}[p.but];
+const slots=()=>{const p=P();return p.prog.map(g=>g.exos.map(x=>[...new Set([x.id,...(x.c||choices(EX[x.id].f,p).map(e=>e.id))])].filter(i=>i===x.id||EX[i]&&permis(EX[i],p)).slice(0,4).map(i=>EX[i])))};
+function askProg(){const p=P(),sl=slots();
  return`${MARK}
-Tu es un coach de musculation. Choisis les meilleurs exercices pour ce profil.
+Tu es un coach de musculation. Choisis les exercices de ce programme pour ce profil.
 ${profil()}
-Règles : un seul exercice par ligne, choisi dans la liste de la ligne. Varie les exercices entre les séances. 2 à 5 séries. ${R}. Mets les exercices lourds avec plus de repos.
+Règles : pour chaque ligne, garde un seul exercice de la liste. Varie entre les séances. L’app fixe déjà les séries et les repos.
 
 ${sl.map((g,i)=>`Séance ${i+1}, ${p.prog[i].nom}\n`+g.map((c,j)=>`${i+1}.${j+1} ${muscle(c[0].id)} : `+c.map((e,k)=>`${L6[k]}) ${e.n}`).join(' ')).join('\n')).join('\n')}
 
-Réponds avec une ligne par numéro, sans rien d’autre, dans ce format : numéro lettre séries répétitions repos
-Exemple : 1.1 a 4 8-10 120`}
-function readProg(t){const p=P(),sl=slots(),out=clone(p.prog),got={};let n=0,ch=0;const tot=sl.reduce((a,g)=>a+g.length,0);
- for(const l of t.replace(/\*/g,'').split('\n')){const m=l.match(/(\d)\s*\.\s*(\d+)\s*[:=).|–-]*\s*(.*)/);if(!m)continue;const i=m[1]-1,j=m[2]-1,c=sl[i]?.[j];if(!c||got[i+'.'+j])continue;let rest=m[3],e=null;const a=rest.match(/^\(?([a-f])(?=[\s).:,;|–-]|$)[).]?\s*/i);if(a){e=c[L6.indexOf(a[1].toLowerCase())];rest=rest.slice(a[0].length)}else{const q=nrm(rest);e=[...c].sort((x,y)=>y.n.length-x.n.length).find(x=>q.includes(nrm(x.n)))}if(!e)continue;
-  got[i+'.'+j]=1;n++;for(const x of c)rest=rest.replace(x.n,'');const d=(rest.match(/\d+/g)||[]).map(Number),pl=plan(e.id,p);if(out[i].exos.some((x,k)=>k!==j&&x.id===e.id&&(k<j||!sl[i][k])))continue;
-  if(d[0]>=2&&d[0]<=5)pl.s=d[0];if(e.u!=='s'&&e.m!=='corps'&&d[1]&&d[2]&&d[1]<d[2]){const lo=Math.max(p.but==='force'?3:5,d[1]),hi=Math.min(20,d[2]);if(lo<hi&&hi-lo<=6){pl.lo=lo;pl.hi=hi}}const r=d.length>3?d[3]:d.length===3&&d[2]>=30?d[2]:0;if(r>=30&&r<=240)pl.r=Math.round(Math.max(45,Math.min(180,r))/5)*5;
-  if(JSON.stringify(pl)!==JSON.stringify(out[i].exos[j]))ch++;out[i].exos[j]=pl}
+Réponds avec une ligne par numéro, sans rien d’autre, dans ce format : numéro lettre
+Exemple : 1.1 a`}
+function readProg(t){const p=P(),sl=slots(),out=clone(p.prog),got={};let n=0;const tot=sl.reduce((a,g)=>a+g.length,0);
+ for(const l of t.replace(/\*/g,'').split('\n')){const m=l.match(/(\d)\s*\.\s*(\d+)\s*[:=).|–-]*\s*(.*)/);if(!m)continue;const i=m[1]-1,j=m[2]-1,c=sl[i]?.[j];if(!c||got[i+'.'+j])continue;let e=null;const a=m[3].match(/^\(?([a-f])(?=[\s).:,;|–-]|$)/i);if(a)e=c[L6.indexOf(a[1].toLowerCase())];else{const q=nrm(m[3]);e=[...c].sort((x,y)=>y.n.length-x.n.length).find(x=>q.includes(nrm(x.n)))}if(!e)continue;
+  got[i+'.'+j]=1;n++;const x=p.prog[i].exos[j];if(e.id!==x.id)out[i].exos[j]={...plan(e.id,p,x.o),s:x.s,...(x.c?{c:x.c}:{})}}
  /* pas deux fois le même exercice dans une séance */
  out.forEach((g,i)=>{const seen={};g.exos.forEach((x,j)=>{if(seen[x.id])g.exos[j]=clone(p.prog[i].exos[j]);seen[g.exos[j].id]=1});if(new Set(g.exos.map(x=>x.id)).size<g.exos.length)g.exos=clone(p.prog[i].exos)});
- return n<tot/2?null:{prog:out,n,tot,ch}}
+ const ch=out.reduce((a,g,i)=>a+g.exos.filter((x,j)=>x.id!==p.prog[i].exos[j].id).length,0);return n<tot/2?null:{prog:out,n,tot,ch}}
 /* demande 2 : une question au coach */
 function askChat(q,court){const p=P(),h=sessions().slice(court?-1:-4),g=goal(),s=sum(eaten(iso())),w=nowKg(),t=trend(),m=court?[]:chat().slice(-5,-1).map(x=>(x.r==='u'?'Lui : ':'Toi : ')+x.t.replace(/\s+/g,' ').slice(0,160));
  return`${MARK}
@@ -674,7 +748,7 @@ const copied=async t=>{if(!await copy(t))ask('Copie ce texte',`<textarea rows="8
 function vIA(){const r=REQ();if(iaNew&&!iaRun){const o=P().prog;return`<div><h1>Le programme de l’IA</h1><p class="mut" style="margin-top:8px">${iaNew.ch?`${iaNew.ch} choix sur ${iaNew.tot} diffèrent de ton programme actuel.`:'Elle garde ton programme tel quel.'} J’ai vérifié ton matériel, tes zones à ménager et les volumes.</p></div>${iaNew.prog.map((g,i)=>`<div class="card"><h2>${esc(g.nom)}</h2>${g.why?`<p class="mut" style="margin-top:6px">${esc(g.why)}</p>`:''}<ul class="ex" style="margin-top:6px">${g.exos.map((x,j)=>{const y=o[i].exos[j],nv=y.id!==x.id;return`<li><b>${esc(EX[x.id].n)}</b><em>${x.s} × ${x.lo}${x.hi>x.lo?' à '+x.hi:''}${EX[x.id].u==='s'?' s':''}</em><small>${nv?'à la place de '+esc(EX[y.id].n):'inchangé'}</small><small class="mut">repos ${x.r} s</small></li>`}).join('')}</ul></div>`).join('')}${btn('iaok','Prendre ce programme')}${btn('iano','Garder l’ancien','lk')}`}
  const tete=t=>`<div class="row"><h1>${t}</h1><button data-a="cback" class="mut" style="font-weight:600">Fermer</button></div>`;
  if(NAT)return vNat(tete);
- if(r&&r.k==='prog')return tete('Créer mon programme')+`<p>${esc(profil())}</p><p class="mut">L’IA choisit les exercices, les séries et les repos. Tu verras tout avant de valider.</p>`+envoi();
+ if(r&&r.k==='prog')return tete('Créer mon programme')+`<p>${esc(profil())}</p><p class="mut">L’IA choisit les exercices. Muscu garde l’ordre, les séries et les repos. Tu verras tout avant de valider.</p>`+envoi();
  if(r&&r.k==='test')return tete('Tester le raccourci')+envoi();
  if(iaOn())return tete('IA de l’iPhone')+`<div class="card"><h2>Elle est branchée</h2><p class="mut" style="margin-top:6px">Elle répond dans l’onglet Coach et peut créer ton programme. Avec le modèle « Sur l’appareil », rien ne quitte ton iPhone.</p></div>${btn('iaprog','Créer mon programme avec l’IA')}<div class="chips"><button data-a="iatest">Tester à nouveau</button><button data-a="iaoff">Débrancher l’IA</button></div>`;
  return tete('Brancher l’IA')+`<p>L’IA de ton iPhone 17 est gratuite et fonctionne sans internet. Muscu lui parle par un raccourci, à créer une seule fois.</p>
@@ -688,7 +762,7 @@ const D={
  iastop(){if(NAT){const o=iaRun;iaRun=null;nat('stop').catch(()=>{});if(o?.k==='prog'){view='';ready1=!!o.prem;go()}else render();return}const k=REQ()?.k;setIA({req:null});iaErr='';if(k==='chat')put('chat',{m:[...chat(),{r:'a',t:'D’accord, j’oublie cette question.'}].slice(-40)});render()},
  iaoff(){setIA({on:0,req:null});go();toast('IA débranchée. Le coach suit ses règles.',()=>{setIA({on:1});go()})},
  iaok(){const o=clone(P()),p=clone(o);p.prog=iaNew.prog;p.ia=1;put('profil',p);iaNew=null;view='';tab='jour';day=0;go();toast('Programme enregistré.',()=>{put('profil',o);go()})},iano(){iaNew=null;view='';go()},
- iaact(v){const m=clone(chat()),x=m[+v];if(!x?.act)return;const a=x.act,p=clone(P());undoC=clone(P());if(a.k==='r')p.prog.forEach(g=>g.exos.forEach((y,i)=>{if(y.id===a.a)g.exos[i]={...plan(a.b,p),s:y.s}}));else p.charges={...p.charges,[a.a]:{kg:a.v,t:Date.now()}};put('profil',p);delete x.act;x.did=[a.t];m.forEach((y,i)=>{if(i<m.length-1)delete y.n});put('chat',{m});render()}};
+ iaact(v){const m=clone(chat()),x=m[+v];if(!x?.act)return;const a=x.act,p=clone(P());undoC=clone(P());if(a.k==='r')p.prog.forEach(g=>g.exos.forEach((y,i)=>{if(y.id===a.a)g.exos[i]={...plan(a.b,p,y.o),s:y.s}}));else p.charges={...p.charges,[a.a]:{kg:a.v,t:Date.now()}};put('profil',p);delete x.act;x.did=[a.t];m.forEach((y,i)=>{if(i<m.length-1)delete y.n});put('chat',{m});render()}};
 addEventListener('click',e=>{if(e.target.closest?.('#iago')&&REQ())copy(REQ().p)});
 addEventListener('input',e=>{if(e.target.id==='iaback'){clearTimeout(gotIA.t);const v=e.target.value;gotIA.t=setTimeout(()=>gotIA(v),e.inputType==='insertFromPaste'?60:900)}});
 
@@ -704,18 +778,18 @@ window.iaFlux=t=>{if(iaRun?.k!=='chat')return;iaRun.txt=propre(t);const e=$('#fl
 const ETATS={off:['Apple Intelligence est désactivé','Ouvre Réglages, puis Apple Intelligence et Siri, et active-le. Reviens ensuite ici.'],charge:['L’IA se prépare','Ton iPhone télécharge son modèle. Laisse-le en Wi-Fi et en charge, elle s’activera toute seule.'],non:['IA indisponible sur cet appareil','Cet iPhone ne propose pas Apple Intelligence.'],langue:['L’IA ne parle pas français ici','Vérifie la langue d’Apple Intelligence dans Réglages.']};
 const etat=()=>ETATS[iaEtat]||['L’IA ne répond pas','Redémarre l’app. Si ça continue, redémarre l’iPhone.'];
 const natCard=()=>iaOn()?'':`<div class="card"><h2>${etat()[0]}</h2><p class="mut" style="margin-top:6px">${etat()[1]} En attendant, le coach et le programme suivent les règles de Muscu.</p></div>`;
-const BLOC={muscle:{reps:['6 à 10','8 à 12','10 à 15'],repos:[60,75,90,120]},force:{reps:['3 à 5','4 à 6','5 à 8'],repos:[120,150,180]},forme:{reps:['10 à 15','12 à 15','15 à 20'],repos:[45,60,75]}};
 async function natProg(prem){
- const p=P(),sl=slots(),b=BLOC[p.but],me=iaRun={k:'prog',i:0,n:sl.length,prem},lignes=[],why=[],pris=[];view='ia';iaNew=null;go();
+ const p=P(),sl=slots(),me=iaRun={k:'prog',i:0,n:sl.length,prem},lignes=[],pris=[];view='ia';iaNew=null;go();
  for(let i=0;i<sl.length;i++){me.i=i;if(i)render();const g=sl[i],demande=`${profil()}
-Compose la séance « ${p.prog[i].nom} », ${i+1} sur ${sl.length}. Elle a ${g.length} exercices, dans cet ordre :
+Séance « ${p.prog[i].nom} », ${i+1} sur ${sl.length}. ${p.prog[i].why||''}
+Choisis un exercice pour chaque ligne :
 ${g.map((c,j)=>`${j+1}. ${muscle(c[0].id)} : ${c.map(e=>e.n).join(' ; ')}`).join('\n')}
-${pris.length?`Déjà pris dans les autres séances : ${pris.join(', ')}. Varie quand un autre choix est aussi bon.\n`:''}Pour chacun, choisis l’exercice le mieux adapté au profil, les séries, les répétitions et le repos. Les gros exercices du début ont plus de séries et de repos. Explique ensuite tes choix en une phrase courte, en tutoyant.`;
-  let r=null;for(let k=0;k<2&&!r&&iaRun===me;k++)try{r=JSON.parse(await nat('prog',{demande,cases:g.map(c=>c.map(e=>e.n)),reps:b.reps,repos:b.repos.map(String)}));iaPb=''}catch(e){pb(e)}
+${pris.length?`Déjà pris dans les autres séances : ${pris.join(', ')}. Varie quand un autre choix est aussi bon.\n`:''}Prends ce qui convient le mieux au niveau, à l’objectif et aux muscles à privilégier. Le premier de chaque ligne est un choix sûr.`;
+  let r=null;for(let k=0;k<2&&!r&&iaRun===me;k++)try{r=JSON.parse(await nat('prog',{demande,cases:g.map(c=>c.map(e=>e.n))}));iaPb=''}catch(e){pb(e)}
   if(iaRun!==me)return;
-  if(!r)continue;why[i]=String(r.pourquoi||'').replace(/\s+/g,' ').trim().slice(0,240);
-  g.forEach((c,j)=>{const x=r.exos?.[j],k=x?c.findIndex(e=>e.n===x.exercice):-1;if(k<0)return;pris.push(c[k].n);lignes.push(`${i+1}.${j+1} ${L6[k]} ${x.series} ${String(x.reps).replace(' à ','-')} ${x.repos}`)})}
- iaRun=null;const x=readProg(lignes.join('\n'));if(x)x.prog.forEach((g,i)=>{if(why[i])g.why=why[i];else delete g.why});
+  if(!r)continue;
+  g.forEach((c,j)=>{const k=c.findIndex(e=>e.n===r.exos?.[j]);if(k<0)return;pris.push(c[k].n);lignes.push(`${i+1}.${j+1} ${L6[k]}`)})}
+ iaRun=null;const x=readProg(lignes.join('\n'));
  if(prem){if(x){const q=clone(P());q.prog=x.prog;q.ia=1;put('profil',q);play('fin')}else toast('L’IA n’a pas répondu. Ce programme suit les règles de Muscu.');if(view==='ia')view='';ready1=true;go();return}
  if(!x){if(view==='ia')view='';toast('L’IA n’a pas répondu. Ton programme n’a pas changé.');go();return}
  iaNew=x;play('fin');if(view!=='ia'&&!W()){view='ia'}go()}
@@ -750,9 +824,9 @@ const toast=(t,fn)=>{const e=$('#toast');undoT=fn;e.innerHTML=`<span>${esc(t)}</
 const inc=(k,d)=>{const{s,e}=cur();if(s)setVal(k,s[k]+d*stepOf(k,e),1)};
 const A={
  oui(){onb.step='q';qi=0;go()},
- pick(v){const k=KEYS[qi];if(Q[k][2])onb[k]=onb[k].includes(v)?onb[k].filter(x=>x!==v):[...onb[k],v];else onb[k]=k==='niveau'||k==='jours'?+v:v;render()},
+ pick(v){const k=KEYS[qi];if(Q[k][2])onb[k]=onb[k].includes(v)?onb[k].filter(x=>x!==v):[...onb[k],v];else onb[k]=/^(niveau|jours|duree)$/.test(k)?+v:v;render()},
  qback(){if(qi)qi--;else onb=null;go()},
- qnext(){if(qi<KEYS.length-1){qi++;go();return}const o=P(),{step,...v}=onb,p={...o,...v,charges:o?.charges||{},depuis:o?.depuis||Date.now()};p.prog=makeProg(p);delete p.ia;onb=null;day=0;tab='jour';put('profil',p);ready1=true;if(NAT&&iaOn())natProg(true);else go()},
+ qnext(){if(qi<KEYS.length-1){qi++;go();return}const o=P(),{step,...v}=onb,p={...o,...v,charges:o?.charges||{},depuis:o?.depuis||Date.now()};p.prog=makeProg(p);delete p.ia;onb=null;day=0;tab='jour';p.v=2;put('profil',p);ready1=true;if(NAT&&iaOn())natProg(true);else go()},
  pretok(){ready1=false;go()},
  ...B,...D,...N,
  tab(v){tab=v;rj=null;wv=null;go()},day(v){day=+v;render();scrollTo({top:0,behavior:calm?'auto':'smooth'})},start(){begin()},short(){begin(true)},resume(){wake();view='seance';sel=null;go()},
@@ -765,7 +839,7 @@ const A={
  plus(){const{w,x}=cur(),l=x.sets.at(-1);x.sets.push({kg:l.kg,reps:l.reps,ok:0});sel=null;put('encours',w);render()},
  moins(){const{w,x}=cur(),o=x.sets.pop();sel=null;put('encours',w);render();toast('Série enlevée.',()=>{x.sets.push(o);put('encours',w);render()})},
  swap(){const{w,e}=cur(),c=choices(e.f,P()).filter(y=>!w.exos.some(z=>z.id===y.id));ask('Remplacer '+esc(e.n),c.length?`<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="always" style="width:22px;height:22px;flex:none">Garder ce changement ensuite</label>${c.map(y=>`<button class="pick" data-a="swapto" data-v="${y.id}">${esc(y.n)}</button>`).join('')}`:'<p>Il n’y a pas d’équivalent avec ton matériel et tes zones à ménager.</p>',[['close','Fermer']])},
- swapto(v){const w=W(),o=w.exos[w.i].id,p=P(),g=p.prog[w.jour];if($('#always')?.checked&&g){const i=g.exos.findIndex(x=>x.id===o);if(i>=0){g.exos[i]=plan(v,p);put('profil',p)}}const pl=plan(v,p);w.exos[w.i]=mk(pl,target(pl));sel=null;put('encours',w);dlg.close();go()},
+ swapto(v){const w=W(),o=w.exos[w.i].id,p=P(),g=p.prog[w.jour];if($('#always')?.checked&&g){const i=g.exos.findIndex(x=>x.id===o);if(i>=0){g.exos[i]={...plan(v,p,g.exos[i].o),s:g.exos[i].s};put('profil',p)}}const x0=g?.exos.find(x=>x.id===o||x.id===v),pl=plan(v,p,x0?.o);if(x0)pl.s=x0.s;w.exos[w.i]=mk(pl,target(pl));sel=null;put('encours',w);dlg.close();go()},
  finish(){const w=W(),l=w.exos.reduce((a,x)=>a+x.sets.filter(s=>!s.ok).length,0),any=w.exos.some(x=>x.sets.some(s=>s.ok));if(l&&any)ask('Terminer maintenant ?',`<p>Il reste ${l} série${l>1?'s':''}. Seules les séries validées seront gardées.</p>`,[['close','Continuer'],['fin','Terminer']]);else finish()},
  fin(){dlg.close();finish()},drop(){dlg.close();const o=W();put('encours',null);rest=null;view='';go();toast('Séance abandonnée.',()=>{put('encours',o);go()})},
  recapok(){const s=S.docs['s:'+recap.id],n=$('#note')?.value.trim();if(s&&n!=null&&n!==s.note){s.note=n;put('s:'+s.id,s)}recap=null;go()},
@@ -774,7 +848,7 @@ const A={
  hist(v){const s=S.docs['s:'+v];ask(esc(s.nom),`<p class="mut">${new Date(s.debut).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'})}</p><ul>${s.exos.map(x=>`<li style="padding:8px 0"><b>${esc(EX[x.id]?.n)}</b><br><span class="mut">${x.sets.map(q=>perf(x.id,q)).join(', ')}</span></li>`).join('')}</ul>${s.note?`<p>${esc(s.note)}</p>`:''}`,[['edit','Corriger',v],['del','Supprimer',v],['close','Fermer']])},
  edit(v){if(W()){dlg.close();toast('Termine d’abord ta séance en cours.');return}const s=clone(S.docs['s:'+v]);dlg.close();put('encours',{...s,edit:1,last:s.fin,i:0,exos:s.exos.map(x=>({...x,sets:x.sets.map(q=>({...q,ok:1}))}))});view='seance';sel=0;go()},
  del(v){const s=S.docs['s:'+v];put('s:'+v,null);dlg.close();render();toast('Séance supprimée.',()=>{put('s:'+v,s);render()})},
- redo(){dlg.close();if(W()){toast('Termine d’abord ta séance en cours.');return}const p=P();onb={step:'q',...Object.fromEntries(KEYS.map(k=>[k,clone(p[k]??(Q[k][2]?[]:Object.keys(Q[k][1])[0]))]))};qi=0;go()},
+ redo(){dlg.close();if(W()){toast('Termine d’abord ta séance en cours.');return}const p=P();onb={step:'q',...Object.fromEntries(KEYS.map(k=>[k,clone(p[k]??(Q[k][2]?[]:k==='duree'?60:Object.keys(Q[k][1])[0]))]))};qi=0;go()},
  close(){dlg.close()},undo(){$('#toast').hidden=true;undoT?.()},'rest+'(){if(rest){rest.end=Math.max(rest.end,Date.now())+30000;rest.tot=Math.max(rest.tot,(rest.end-Date.now())/1000);rest.rang=0;clock()}},rest0(){rest=null;clock()},
  idea(_,b){send(b.textContent)},undoc(){put('profil',undoC);undoC=null;render();toast('Changement annulé.')},clear(){const o=clone(chat());undoC=null;put('chat',{m:[]});render();toast('Conversation effacée.',()=>{put('chat',{m:o});render()})}
 };
