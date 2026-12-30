@@ -6,6 +6,8 @@ import WebKit
 final class PageController: UIViewController, WKScriptMessageHandlerWithReply, WKURLSchemeHandler, WKNavigationDelegate, WKUIDelegate {
     private var web: WKWebView!
     private let ia = IA()
+    private let moteur = Moteur()
+    private var repos: Task<Void, Never>?
     private var veille: Task<Void, Never>?
     private let dossier = Bundle.main.resourceURL!.appending(path: "www")
 
@@ -43,8 +45,55 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
     override func viewDidLoad() {
         super.viewDidLoad()
         Carnet.copier()
+        surveiller()
         web.load(URLRequest(url: URL(string: "muscu://app/index.html")!))
         NotificationCenter.default.addObserver(self, selector: #selector(retour), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    /// Le modèle local rend sa mémoire quand l'app passe derrière, quand l'iPhone manque de place, ou après deux minutes sans question.
+    private func surveiller() {
+        let c = NotificationCenter.default
+        c.addObserver(self, selector: #selector(derriere), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        c.addObserver(self, selector: #selector(derriere), name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+        Modeles.partage.change = { [weak self] in self?.appeler("modMaj", Modeles.partage.json) }
+    }
+
+    @objc private func derriere() { moteur.liberer() }
+
+    /// Le modèle local répond. La page donne la consigne, la conversation et les changements possibles.
+    private func local(_ b: [String: Any], flux: Bool) async throws -> String {
+        guard let id = b["modele"] as? String, let (u, g) = Modeles.partage.fichier(id) else { throw Moteur.Souci.ouverture }
+        repos?.cancel()
+        defer {
+            repos = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(120))
+                if !Task.isCancelled { self?.moteur.libererSiInactif(depuis: 115) }
+            }
+        }
+        let tours = (b["messages"] as? [[String: String]] ?? []).map { Moteur.Tour(moi: $0["r"] == "user", texte: $0["t"] ?? "") }
+        let cases = b["cases"] as? [[String]]
+        let ensuite = (b["ensuite"] as? String).flatMap { q in (b["n"] as? Int).map { (question: q, n: $0) } }
+        let (t, m) = try await moteur.repondre(chemin: u.path(percentEncoded: false), gabarit: g, systeme: b["systeme"] as? String ?? "", tours: tours,
+                                               grammaire: cases.map(Moteur.grammaire), ensuite: ensuite, max: cases == nil ? 450 : 600, chaleur: 0.3) { [weak self] s in
+            guard flux else { return }
+            Task { @MainActor in self?.appeler("iaFlux", s) }
+        }
+        var d: [String: Any] = ["t": t, "attente": m.attente, "vitesse": m.vitesse, "ecrits": m.ecrits, "lus": m.lus, "chargement": m.chargement, "memoire": Self.memoire]
+        if let c = m.choix { d["choix"] = c }
+        if let cases {
+            guard let e = Moteur.lignes(t, cases: cases) else { throw Moteur.Souci.grammaire }
+            d["exos"] = e
+        }
+        return String(decoding: try JSONSerialization.data(withJSONObject: d), as: UTF8.self)
+    }
+
+    /// Mémoire vraiment occupée par l'app, en octets.
+    static var memoire: Int {
+        var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let r = withUnsafeMutablePointer(to: &i) { p in
+            p.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) }
+        }
+        return r == KERN_SUCCESS ? Int(i.phys_footprint) : 0
     }
 
     // Au démarrage, l'iPhone peut annoncer l'IA absente quelques secondes avant de la trouver.
@@ -92,6 +141,7 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
             rep(UIPasteboard.general.string ?? "", nil)
         case "stop":
             ia.stop()
+            moteur.arreter()
             rep(nil, nil)
         case "scan":
             Task {
@@ -107,6 +157,23 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
             Task {
                 do { rep(try await ia.chat(demande: t("demande"), court: t("court")) { [weak self] in self?.appeler("iaFlux", $0) }, nil) } catch { rep(nil, "\(error)") }
             }
+        case "local":
+            Task {
+                do { rep(try await local(b, flux: b["flux"] as? Bool ?? false), nil) } catch { rep(nil, "\(error)") }
+            }
+        case "modeles":
+            rep(Modeles.partage.json, nil)
+        case "modprendre":
+            Modeles.partage.prendre(t("id"), mobile: b["mobile"] as? Bool ?? false)
+            rep(nil, nil)
+        case "modpause":
+            Modeles.partage.pause(t("id"))
+            rep(nil, nil)
+        case "modsuppr":
+            // Le fichier est peut-être ouvert : le moteur le lâche d'abord.
+            moteur.liberer()
+            Modeles.partage.supprimer(t("id"))
+            rep(nil, nil)
         case "rappels":
             let liste = b["liste"] as? [[String: Any]] ?? []
             let r = liste.compactMap(Rappel.init)
@@ -152,7 +219,7 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
             guard let s, let d = try? JSONSerialization.data(withJSONObject: s, options: .fragmentsAllowed) else { return "null" }
             return String(decoding: d, as: UTF8.self).replacingOccurrences(of: "<", with: "\\u003c")
         }
-        return html.replacingOccurrences(of: "<!--CARNET-->", with: "<script>window.__carnet=\(js(Carnet.lire()));window.__onglets=1;window.__ia=\(js(IA.etat))</script>")
+        return html.replacingOccurrences(of: "<!--CARNET-->", with: "<script>window.__carnet=\(js(Carnet.lire()));window.__onglets=1;window.__ia=\(js(IA.etat));window.__mod=\(js(Modeles.partage.json))</script>")
     }
 
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { nav.visible = false; w.load(URLRequest(url: URL(string: "muscu://app/index.html")!)) }
@@ -172,8 +239,19 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
     #if DEBUG
     // Essai sur l'iPhone simulé : MUSCU_ESSAI=1 joue le parcours de essai.js et écrit le résultat.
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
-        guard ProcessInfo.processInfo.environment["MUSCU_ESSAI"] != nil, let s = Bundle.main.url(forResource: "essai", withExtension: "js"), let code = try? String(contentsOf: s, encoding: .utf8) else { return }
+        guard let quoi = ProcessInfo.processInfo.environment["MUSCU_ESSAI"], let s = Bundle.main.url(forResource: quoi == "ia" ? "essai-ia" : "essai", withExtension: "js"), let code = try? String(contentsOf: s, encoding: .utf8) else { return }
         Task {
+            if quoi == "ia" {
+                try? await Task.sleep(for: .seconds(2))
+                var l = ""
+                do { l = try await w.callAsyncJavaScript(code, arguments: [:], in: nil, contentWorld: .page) as? String ?? "?" } catch { l = "ERREUR \(error)" }
+                l += "\nmemoire de l'app avec le modele : \(Self.memoire / 1_000_000) Mo"
+                moteur.liberer(attendre: true)
+                try? await Task.sleep(for: .seconds(1))
+                l += "\nmemoire apres liberation : \(Self.memoire / 1_000_000) Mo\nFIN\n"
+                try? l.write(to: .documentsDirectory.appending(path: "essai.txt"), atomically: true, encoding: .utf8)
+                return
+            }
             var l = "etat IA au lancement : \(IA.etat)\n"
             for _ in 0..<60 where IA.etat != "ok" { try? await Task.sleep(for: .seconds(1)) }
             try? await Task.sleep(for: .seconds(2))

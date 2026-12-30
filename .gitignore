@@ -5,3 +5,8 @@ Info.plist
 Payload/
 *.ipa
 .DS_Store
+moteur/
+moteur-sim/
+z/
+lc/
+m.zip

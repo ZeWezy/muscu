@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct MuscuApp: App {
+    @UIApplicationDelegateAdaptor(Relais.self) private var relais
     @State private var nav = Navigation()
 
     init() {
@@ -12,6 +13,14 @@ struct MuscuApp: App {
 
     var body: some Scene {
         WindowGroup { Racine(nav: nav) }
+    }
+}
+
+/// iOS réveille l'app ici quand un modèle a fini de se télécharger.
+final class Relais: NSObject, UIApplicationDelegate {
+    func application(_ a: UIApplication, handleEventsForBackgroundURLSession id: String, completionHandler f: @escaping () -> Void) {
+        guard id == Modeles.session else { return f() }
+        Modeles.partage.fini = f
     }
 }
 
