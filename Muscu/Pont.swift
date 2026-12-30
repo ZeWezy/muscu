@@ -105,8 +105,8 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
             return tache.didFinish()
         }
         if f.lastPathComponent == "index.html" { d = Data(preparer(String(decoding: d, as: UTF8.self)).utf8) }
-        let type = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "json": "application/json", "woff2": "font/woff2"][f.pathExtension] ?? "application/octet-stream"
-        tache.didReceive(HTTPURLResponse(url: u, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": type, "Content-Length": "\(d.count)", "Cache-Control": "no-store"])!)
+        let type = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "json": "application/json", "woff2": "font/woff2", "webp": "image/webp"][f.pathExtension] ?? "application/octet-stream"
+        tache.didReceive(HTTPURLResponse(url: u, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": type, "Content-Length": "\(d.count)", "Cache-Control": f.pathExtension == "webp" ? "max-age=604800" : "no-store"])!)
         tache.didReceive(d)
         tache.didFinish()
     }
