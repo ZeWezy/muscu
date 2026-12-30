@@ -24,4 +24,8 @@ enum Carnet {
     static func ecrire(_ json: String) throws {
         try Data(json.utf8).write(to: fichier, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
+
+    static func effacer() {
+        for f in [fichier, avant] { try? FileManager.default.removeItem(at: f) }
+    }
 }

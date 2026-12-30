@@ -15,5 +15,10 @@ if(q('[data-a="oui"]')){
  const g=await fetch('produits/12.json');l.push('fichier produits : '+(await g.json()).length);
  await document.fonts.ready;l.push('police : '+[...document.fonts].filter(x=>x.status==='loaded').length);
  l.push('largeur : '+innerWidth+', déborde : '+(document.documentElement.scrollWidth-innerWidth));
- await clic('tab','jour')}
+ for(const v of ['sport','repas','progres','coach','jour']){await clic('tab',v);l.push('onglet '+v+', déborde : '+(document.documentElement.scrollWidth-innerWidth))}
+ await clic('tab','repas');await clic('rt','menus');await clic('gouts');await clic('goutsok');
+ if(!await attend(()=>q('[data-a="menuok"]'),90))throw Error('menu trop long');await clic('menuok');await clic('rt','courses');
+ l.push('articles à acheter : '+document.querySelectorAll('[data-a="cocher"]').length);if(!q('[data-a="cocher"]'))throw Error('liste de courses vide');
+ await vrai({op:'rappels',liste:[]});l.push('rappels vides : ok');
+ await clic('rt','menus')}
 return l.join('\n')

@@ -1,4 +1,5 @@
 import UIKit
+import UserNotifications
 import WebKit
 
 /// La page de Muscu, servie depuis l'app, et son pont vers l'iPhone.
@@ -90,6 +91,22 @@ final class PageController: UIViewController, WKScriptMessageHandlerWithReply, W
             Task {
                 do { rep(try await ia.chat(demande: t("demande"), court: t("court")) { [weak self] in self?.appeler("iaFlux", $0) }, nil) } catch { rep(nil, "\(error)") }
             }
+        case "rappels":
+            let liste = b["liste"] as? [[String: Any]] ?? []
+            let r = liste.compactMap(Rappel.init)
+            Task { await Rappel.programmer(r) ? rep(nil, nil) : rep(nil, "refus") }
+        case "partager":
+            // Le nom vient de la page : on n'en garde que la dernière partie.
+            let f = FileManager.default.temporaryDirectory.appending(path: (t("nom") as NSString).lastPathComponent)
+            do { try Data(t("texte").utf8).write(to: f, options: .atomic) } catch { return rep(nil, "\(error)") }
+            let a = UIActivityViewController(activityItems: [f], applicationActivities: nil)
+            a.popoverPresentationController?.sourceView = view
+            a.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: f) }
+            present(a, animated: true)
+            rep(nil, nil)
+        case "effacer":
+            Carnet.effacer()
+            rep(nil, nil)
         default:
             rep(nil, "inconnu")
         }
