@@ -46,6 +46,11 @@ final class Modeles: NSObject {
         return URLSession(configuration: c, delegate: self, delegateQueue: nil)
     }()
 
+    /// Secours si iOS refuse le téléchargement en arrière-plan : il ne marche alors que Biscoto ouvert.
+    private lazy var direct = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
+    private var enDirect = Set<String>()
+    private var mobiles = Set<String>()
+
     nonisolated static let dossier: URL = {
         var d = URL.applicationSupportDirectory.appending(path: "modeles")
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
@@ -100,7 +105,7 @@ final class Modeles: NSObject {
             var d: [String: Any] = ["id": f.id, "total": f.taille, "recu": 0]
             switch etats[f.id] ?? .absent {
             case .absent: d["etat"] = "absent"
-            case .cours: d["etat"] = "cours"; d["recu"] = recus[f.id] ?? 0
+            case .cours: d["etat"] = "cours"; d["recu"] = recus[f.id] ?? 0; d["ouvert"] = enDirect.contains(f.id)
             case .pause: d["etat"] = "pause"; d["recu"] = recus[f.id] ?? 0
             case .verif: d["etat"] = "verif"; d["recu"] = f.taille
             case .pret: d["etat"] = "pret"; d["recu"] = f.taille
@@ -120,14 +125,16 @@ final class Modeles: NSObject {
         guard Self.libre > f.taille - (recus[id] ?? 0) + 700_000_000 else {
             return poser(id, .erreur("Pas assez de place sur l’iPhone. Libère environ \(f.taille / 1_000_000_000 + 1) Go puis recommence."))
         }
+        if mobile { mobiles.insert(id) }
+        let reseau = enDirect.contains(id) ? direct : self.reseau
         let t: URLSessionDownloadTask
         if let r = try? Data(contentsOf: Self.reprise(id)) {
             t = reseau.downloadTask(withResumeData: r)
             try? FileManager.default.removeItem(at: Self.reprise(id))
         } else {
             var q = URLRequest(url: f.adresse)
-            q.allowsCellularAccess = mobile
-            q.allowsExpensiveNetworkAccess = mobile
+            q.allowsCellularAccess = mobiles.contains(id)
+            q.allowsExpensiveNetworkAccess = mobiles.contains(id)
             t = reseau.downloadTask(with: q)
             recus[id] = 0
         }
@@ -222,8 +229,14 @@ extension Modeles: URLSessionDownloadDelegate {
         if e.code == NSURLErrorCancelled { return }     // pause ou suppression demandée
         let d = e.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
         if let d { try? d.write(to: Self.reprise(id)) }
+        let recu = t.countOfBytesReceived
         Task { @MainActor in
             self.taches[id] = nil
+            if recu == 0, d == nil, !self.enDirect.contains(id), [NSURLErrorUnknown, -996, -997].contains(e.code) {
+                self.enDirect.insert(id)
+                self.etats[id] = .absent
+                return self.prendre(id, mobile: self.mobiles.contains(id))
+            }
             if d == nil { self.recus[id] = 0 }
             self.poser(id, .erreur(e.code == NSURLErrorNotConnectedToInternet || e.code == NSURLErrorNetworkConnectionLost || e.code == NSURLErrorTimedOut
                 ? "La connexion a été coupée. Touche Reprendre." : "Le téléchargement s’est arrêté (\(e.code)). Touche Reprendre."))

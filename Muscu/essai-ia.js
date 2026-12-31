@@ -8,10 +8,10 @@ try{
  l.push('place libre : '+Math.round((await mod()).libre/1e9)+' Go');
  if((await G()).etat==='pret')l.push('modèle déjà là au lancement : ok');
  else{await clic('modget','gemma');await clic('modgo4');let vus=new Set(),pause=0;
-  for(let i=0;i<1200;i++){const x=await G();vus.add(x.etat);if(x.etat==='erreur')throw Error(x.err);if(x.etat==='pret')break;
+  for(let i=0;i<1200;i++){const x=await G();vus.add(x.etat);if(x.ouvert)window.__ouvert=1;if(x.etat==='erreur')throw Error(x.err);if(x.etat==='pret')break;
    if(!pause&&x.etat==='cours'&&x.recu>2e8){pause=1;await clic('modpau');await att(1500);const a=await G();l.push(`pause à ${Math.round(a.recu/1e6)} Mo : ${a.etat}`);await clic('modrep');await att(1500);const b=await G();l.push(`reprise à ${Math.round(b.recu/1e6)} Mo : ${b.etat}`)}
    await att(500)}
-  l.push('états vus : '+[...vus].join(', ')+', prêt en '+sec());if((await G()).etat!=='pret')throw Error('téléchargement trop long')}
+  l.push('en arrière-plan : '+(window.__ouvert?'non, secours':'oui'));l.push('états vus : '+[...vus].join(', ')+', prêt en '+sec());if((await G()).etat!=='pret')throw Error('téléchargement trop long')}
  l.push('moteur choisi : '+q('[role=radio][aria-checked=true] b')?.textContent);
  const demande=async t=>{window.onglet('coach');await att(400);const d=Date.now();let mots=0,av='';q('#q').value=t;q('#ask').requestSubmit();await att(300);
   while(q('#flux')&&Date.now()-d<240e3){const x=q('#flux').textContent;if(x!==av&&!/réfléchis/.test(x)){mots++;av=x}await att(100)}
