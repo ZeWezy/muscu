@@ -18,7 +18,8 @@ try{
   if(q('#flux'))throw Error('réponse trop longue');const m=[...document.querySelectorAll('.ccb')].at(-1);l.push(`Q : ${t}\nR (${Math.round((Date.now()-d)/1000)} s, ${mots} mises à jour) : ${m.innerText.replace(/\n+/g,' | ')}`);if(/règles de Biscoto/.test(m.innerText))throw Error('réponse des règles, pas du modèle')};
  await demande('Présente-toi et dis-moi sur quoi porte ma prochaine séance');
  await demande('J’en ai marre du squat, tu peux le remplacer ?');
- if(q('[data-a="iaact"]')){await clic('iaact');l.push('proposition validée : '+(q('.fait2')?.innerText||'').replace(/\n+/g,' | '))}else l.push('pas de proposition cette fois');
+ const der=[...document.querySelectorAll('.ccb')].at(-1),ok=der.querySelector('[data-a="iaact"]');
+ if(ok){l.push('proposée par le modèle : '+der.querySelector('.prop').innerText.replace(/\n+/g,' | '));ok.click();await att(400);l.push('validée : '+([...document.querySelectorAll('.fait2')].at(-1)?.innerText||'').replace(/\n+/g,' | '))}else l.push('pas de proposition cette fois');
  await page();l.push('mesure : '+[...document.querySelectorAll('.mod')][0].innerText.match(/Mesuré[^\n]*/)?.[0]);
  window.onglet('coach');await att(400);q('#q').value='Explique-moi en détail toute la théorie de la surcharge progressive';q('#ask').requestSubmit();await att(9000);const a=Date.now();await clic('iastop');await att(500);l.push('arrêt : '+(q('#flux')?'ERREUR':'ok'));
 }catch(e){l.push('ERREUR '+e.message+' | dernier souci : '+(document.body.innerText.match(/Dernier souci[^\n]*/)||[''])[0])}
